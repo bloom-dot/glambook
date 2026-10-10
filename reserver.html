@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Réserver un créneau — GlamBook</title>
+  <title>Réserver un créneau — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
@@ -58,7 +58,7 @@
 <a href="#main" class="skip-link">Aller au contenu</a>
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links">
       <a href="/rdv.html" class="hide-mobile">Mon rendez-vous</a>
       <span id="nav-auth"><a href="/auth/login.html">Connexion</a></span>
@@ -104,7 +104,7 @@
 import { supabase, getCurrentUser, getProfile, esc } from '/js/supabase.js';
 import { ICON, localISODate, safeUrl, showToast } from '/js/utils.js';
 import { initNav } from '/js/nav.js';
-import { euros } from '/js/devis/model.js';
+import { euros, setCurrency } from '/js/devis/model.js';
 import { rememberLocal, sendLink, renderDone, errorText, notifyCancel } from '/js/rdv.js';
 initNav();
 document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
@@ -121,18 +121,19 @@ const fail = (msg) => { document.querySelector('.rx').innerHTML = `<div class="s
 if (!artistId) { fail('Maquilleuse introuvable'); throw new Error('artist'); }
 
 const [{ data: a }, { data: services }, { data: slots }] = await Promise.all([
-  supabase.from('artists_public').select('id,slug,display_name,city,photos').eq('id', artistId).maybeSingle(),
+  supabase.from('artists_public').select('*').eq('id', artistId).maybeSingle(),
   supabase.from('services').select('id,name,description,price_cents,duration_min').eq('artist_id', artistId).order('price_cents'),
   supabase.from('availabilities').select('id,date,time_slot').eq('artist_id', artistId).gte('date', localISODate())
     .eq('is_available', true).eq('is_booked', false).order('date').order('time_slot').limit(400),
 ]);
 if (!a) { fail('Cette fiche n’est plus en ligne'); throw new Error('artist'); }
 
+setCurrency(a.currency);
 const name = a.display_name || 'La maquilleuse';
 const photo = safeUrl((a.photos || [])[0]?.url);
 const fiche = a.slug ? `/artiste/${encodeURIComponent(a.slug)}` : `/artist.html?id=${encodeURIComponent(a.id)}`;
 $('who').innerHTML = `${photo ? `<img src="${esc(photo)}" alt=""/>` : '<span class="ph"></span>'}<div><div class="nm">${esc(name)}</div><div class="ct">${esc(a.city || '')}</div></div><a href="${fiche}">Sa fiche</a>`;
-document.title = `Réserver avec ${name} — GlamBook`;
+document.title = `Réserver avec ${name} — MuaBook`;
 
 if (!(services || []).length || !(slots || []).length) {
   document.querySelector('#f').innerHTML = `<p class="empty-slots">${esc(name)} n’a pas de créneau ouvert en ligne pour le moment. <a href="/reservation.html?artist=${encodeURIComponent(a.id)}">Demandez-lui un devis</a> : elle vous proposera une date.</p>`;

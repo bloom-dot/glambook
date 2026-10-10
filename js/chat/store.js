@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Messagerie sécurisée : données & temps réel
+// MuaBook — Messagerie sécurisée : données & temps réel
 // Aucune coordonnée (email/téléphone) n'est échangée : seuls les
 // noms d'affichage et les messages transitent, via des tables RLS.
 // ═══════════════════════════════════════════════════
@@ -51,6 +51,11 @@ export async function sendMessage(convId, body) {
     .insert({ conversation_id: convId, sender_id: user.id, body: text })
     .select('*').single();
   if (error) throw error;
+  // Notification sur le téléphone de l'autre personne (le serveur vérifie et limite)
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) fetch('/api/notify-booking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ messageId: data.id }), keepalive: true }).catch(() => {});
+  } catch (_) {}
   return data;
 }
 

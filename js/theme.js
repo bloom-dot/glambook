@@ -1,4 +1,4 @@
-// GlamBook — apparitions organiques au scroll.
+// MuaBook — apparitions organiques au scroll.
 // Script classique (a inclure via <script defer src="/js/theme.js"></script>).
 // Le theme est uniquement sombre : la bascule clair/sombre a ete retiree.
 (function () {

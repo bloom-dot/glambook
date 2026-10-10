@@ -7,4 +7,4 @@ Disallow: /auth/
 Disallow: /rdv.html
 Disallow: /signature.html
 
-Sitemap: https://glambook-pi.vercel.app/sitemap.xml
+Sitemap: https://muabook.vercel.app/sitemap.xml

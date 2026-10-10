@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Messages — GlamBook</title>
+  <title>Messages — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
@@ -254,7 +254,7 @@
     const text = inp.value.trim();
     if (!text || !activeId) return;
     if (looksLikeContactInfo(text) &&
-        !confirm('Ce message semble contenir des coordonnées personnelles (email/téléphone). Pour votre sécurité, GlamBook recommande de tout garder dans la messagerie. Envoyer quand même ?')) return;
+        !confirm('Ce message semble contenir des coordonnées personnelles (email/téléphone). Pour votre sécurité, MuaBook recommande de tout garder dans la messagerie. Envoyer quand même ?')) return;
     inp.value = ''; inp.style.height = 'auto';
     try {
       const msg = await sendMessage(activeId, text);
@@ -285,6 +285,8 @@
         await loadConversations();
         if (id) openConversation(id);
       } catch (e) { console.error(e); showToast('Impossible de démarrer la conversation.'); }
+    } else if (params.get('c') && convs.some(c => c.id === params.get('c'))) {
+      openConversation(params.get('c'));   // ouverte depuis une notification
     }
   })();
 </script>

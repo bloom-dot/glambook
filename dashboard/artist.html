@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Mon tableau de bord — GlamBook</title>
+  <title>Mon tableau de bord — MuaBook</title>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <meta name="robots" content="noindex"/>
@@ -327,7 +327,7 @@
 <div class="dash-layout">
   <!-- SIDEBAR -->
   <aside class="sidebar">
-    <div class="sidebar-logo"><a href="/">Glam<span>Book</span></a></div>
+    <div class="sidebar-logo"><a href="/">Mua<span>Book</span></a></div>
     <div class="sidebar-user">
       <div class="name" id="sb-name">Chargement...</div>
       <div class="sub">Maquilleuse</div>
@@ -372,6 +372,7 @@
       <section class="blk">
         <div class="rule-head"><span class="lbl">À faire</span><span class="aside" id="dash-date"></span></div>
         <div id="todo-list"><div class="quiet">Chargement…</div></div>
+        <div id="push-box" hidden style="margin-top:18px;"></div>
       </section>
 
       <section class="starter" id="starter" hidden aria-labelledby="starter-t">
@@ -497,7 +498,8 @@
             <div class="field"><label for="p-display-name">Nom de scène</label><input type="text" id="p-display-name" placeholder="Ex : Nadia Beauty, Studio Glam…"/></div>
             <div class="form-row">
               <div class="field"><label for="p-name">Prénom et nom</label><input type="text" id="p-name" autocomplete="name"/><small>Privé : sert aux devis et aux échanges.</small></div>
-              <div class="field"><label for="p-city">Ville</label><input type="text" id="p-city" autocomplete="address-level2"/><small>Pour la recherche par ville et par distance.</small></div>
+              <div class="field"><label for="p-city">Ville</label><input type="text" id="p-city" autocomplete="address-level2"/><small>En France ou en Suisse. Pour la recherche par ville et par distance.</small></div>
+              <div class="field"><label for="p-currency">Devise de vos prix</label><select id="p-currency"><option value="EUR">Euro (€)</option><option value="CHF">Franc suisse (CHF)</option></select><small>Vos tarifs et vos devis s'affichent dans cette devise.</small></div>
             </div>
           </div>
         </section>
@@ -565,7 +567,7 @@
         <p style="font-size:.8rem;color:var(--gris);margin-bottom:14px;">Sans prestation tarifée, votre profil affiche « Sur devis » et vos clientes vous décrivent leur besoin.</p>
         <div class="form-row">
           <div class="field"><label for="svc-name">Nom</label><input type="text" id="svc-name" placeholder="Maquillage mariée"/></div>
-          <div class="field"><label for="svc-price">Prix (€)</label><input type="number" id="svc-price" placeholder="150" min="1" step="1" inputmode="decimal"/></div>
+          <div class="field"><label for="svc-price">Prix (<span class="cur">€</span>)</label><input type="number" id="svc-price" placeholder="150" min="1" step="1" inputmode="decimal"/></div>
         </div>
         <div class="form-row">
           <div class="field"><label for="svc-duration">Durée (min)</label><input type="number" id="svc-duration" value="60" min="15" step="15" inputmode="numeric"/></div>
@@ -689,7 +691,8 @@ import { listMyQuotes, getShareToken, signatureUrl, deleteQuote } from '/js/devi
 import { euros } from '/js/devis/model.js';
 import { listArtistRequests, validateRequestToQuote, declineRequest } from '/js/booking/store.js';
 import { myConversations } from '/js/chat/store.js';
-import { ICON, localISODate, parseLocalDate, safeUrl, SLOT_HOURS, shrinkImage } from '/js/utils.js';
+import { ICON, localISODate, parseLocalDate, safeUrl, SLOT_HOURS, shrinkImage, geocodeCity as geocodeFRCH, money } from '/js/utils.js';
+import { mountPushCard } from '/js/push.js';
 
 document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
 
@@ -733,6 +736,7 @@ async function init() {
   greetName = displayName.split(' ')[0];
   document.getElementById('p-name').value  = profile?.full_name || '';
   document.getElementById('p-city').value  = profile?.city || '';
+  document.getElementById('p-currency').value = artist?.currency === 'CHF' ? 'CHF' : 'EUR';
 
   // Auto-créer artiste si absent (INSERT seulement, jamais écraser is_active)
   if (!artist) {
@@ -743,6 +747,7 @@ async function init() {
   } else {
     artistData = artist;
   }
+  document.querySelectorAll('.cur').forEach(el => { el.textContent = artistData?.currency === 'CHF' ? 'CHF' : '€'; });
   // Toute nouvelle maquilleuse passe d'abord par la mise en route guidée (une seule fois)
   {
     let seen = false; try { seen = !!localStorage.getItem('gb_onb_seen'); } catch (_) { seen = true; }
@@ -856,7 +861,7 @@ async function loadStats() {
   const inMonth = (qt.data || []).filter(q => { const d = q.event_date || q.signed_at; if (!d) return false; const k = localISODate(new Date(d)); return k >= first && k < next; });
   const cents = paid.reduce((s, b) => s + (b.services?.price_cents || 0), 0) + inMonth.reduce((s, q) => s + (q.total_cents || 0), 0);
   document.getElementById('stat-reservations').textContent = rows.length + inMonth.length;
-  document.getElementById('stat-revenue').textContent = Math.round(cents / 100).toLocaleString('fr-FR') + ' €';
+  document.getElementById('stat-revenue').textContent = Math.round(cents / 100).toLocaleString('fr-FR') + (artistData?.currency === 'CHF' ? ' CHF' : ' €');
 }
 
 // Badges de non-lus dans la navigation
@@ -1168,7 +1173,7 @@ async function loadServices() {
         <p style="font-size:.78rem;color:var(--gris);margin-top:2px;">${esc(s.description||'')}</p>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
-        <strong>${(s.price_cents/100).toLocaleString('fr-FR')} €</strong>
+        <strong>${money(s.price_cents, artistData?.currency)}</strong>
         <button class="btn btn-ghost btn-sm" data-sid="${esc(s.id)}" onclick="deleteService(this.dataset.sid)" aria-label="Supprimer ${esc(s.name)}">${ICON.trash}</button>
       </div>
     </div>`).join('') || '<p style="color:var(--gris);font-size:.85rem;padding:8px 0;">Aucune prestation tarifée : votre profil affiche « Sur devis ».</p>';
@@ -1209,6 +1214,7 @@ window.deleteService = async (id) => {
 // Géocodage d'une ville française via la Base Adresse Nationale (gratuit, sans clé)
 async function geocodeCity(city) {
   if (!city || !city.trim()) return null;
+  return geocodeFRCH(city);   // France et Suisse
   try {
     const r = await fetch('https://api-adresse.data.gouv.fr/search/?q=' + encodeURIComponent(city.trim()) + '&type=municipality&limit=1');
     const j = await r.json();
@@ -1253,6 +1259,12 @@ document.getElementById('btn-save-profile').addEventListener('click', async () =
   btn.disabled = false;
   if (r1.error || r2.error) { console.error(r1.error || r2.error); showToast('Le profil n’a pas pu être enregistré.', 'error'); return; }
   if (profileData) { profileData.full_name = fullName; profileData.city = city; }
+  // Devise : enregistrée à part (sans bloquer le reste si la base n'a pas encore la colonne)
+  const cur = document.getElementById('p-currency').value === 'CHF' ? 'CHF' : 'EUR';
+  if (artistData && (artistData.currency || 'EUR') !== cur) {
+    const rc = await supabase.from('artists').update({ currency: cur }).eq('id', artistData.id);
+    if (rc.error) console.warn('devise', rc.error); else { artistData.currency = cur; loadServices(); }
+  }
   refreshStarter();
   showToast(city && !coords ? 'Profil enregistré. Ville non reconnue : vous n’apparaîtrez pas dans la recherche par distance.' : 'Profil enregistré');
 });
@@ -1291,7 +1303,7 @@ bioEl.addEventListener('input', bioCount);
 
 // ═══ MON ESPACE ═══
 const PALETTES = [
-  { id:'rose',      name:'Rose GlamBook', accent:'#E8547A', cover:'linear-gradient(135deg,#3D0A20,#1A0A12)' },
+  { id:'rose',      name:'Rose MuaBook', accent:'#E8547A', cover:'linear-gradient(135deg,#3D0A20,#1A0A12)' },
   { id:'or_noir',   name:'Noir & or',     accent:'#D4AF37', cover:'linear-gradient(135deg,#0D0D0D,#2a2a2a)' },
   { id:'nude',      name:'Nude',          accent:'#D9A982', cover:'linear-gradient(135deg,#5C3D2E,#C8956C)' },
   { id:'bordeaux',  name:'Bordeaux',      accent:'#D9728A', cover:'linear-gradient(135deg,#8B1A2A,#2D0A0E)' },
@@ -1473,7 +1485,9 @@ function showTab(name) {
 }
 
 // ── Accueil : ce qui demande une action, puis les prochaines prestations ──
+let pushMounted = false;
 async function loadAccueil() {
+  if (!pushMounted) { pushMounted = true; mountPushCard(document.getElementById('push-box'), { who: 'artist' }).catch(() => {}); }
   const todo = document.getElementById('todo-list'), next = document.getElementById('next-list');
   const today = localISODate();
   const [reqs, quotes, bks, convs] = await Promise.all([
@@ -1589,7 +1603,7 @@ async function loadDemandes() {
         <div style="font-weight:800;font-size:.8rem;margin-bottom:10px;">Aperçu du devis</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px;">
           <div class="field" style="flex:1;min-width:120px;"><label>Déplacement (km)</label><input type="number" min="0" step="1" value="0" data-km="${esc(r.id)}"/></div>
-          <div class="field" style="flex:1;min-width:120px;"><label>Tarif/km (€)</label><input type="number" min="0" step="0.05" value="0.50" data-rate="${esc(r.id)}"/></div>
+          <div class="field" style="flex:1;min-width:120px;"><label>Tarif/km (${artistData?.currency === 'CHF' ? 'CHF' : '€'})</label><input type="number" min="0" step="0.05" value="0.50" data-rate="${esc(r.id)}"/></div>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:.86rem;"><span>Prestations</span><b>${esc(euros(p.svc))}</b></div>
         <div style="display:flex;justify-content:space-between;font-size:.86rem;"><span>Déplacement</span><b data-travel="${esc(r.id)}">${esc(euros(0))}</b></div>

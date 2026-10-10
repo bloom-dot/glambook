@@ -1,7 +1,7 @@
-const CACHE_NAME = 'glambook-v26';
-const OFFLINE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hors connexion — GlamBook</title></head>'
+const CACHE_NAME = 'muabook-v29';
+const OFFLINE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hors connexion — MuaBook</title></head>'
   + '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E0E10;color:#F4F2F5;font-family:system-ui,sans-serif;text-align:center;padding:24px">'
-  + '<div><p style="font-weight:800;letter-spacing:.06em;font-size:1.4rem;margin:0 0 12px">GLAM<span style="color:#D4AF37">BOOK</span></p>'
+  + '<div><p style="font-weight:800;letter-spacing:.06em;font-size:1.4rem;margin:0 0 12px">MUA<span style="color:#D4AF37">BOOK</span></p>'
   + '<p style="margin:0 0 20px;color:#A8A2AC">Pas de connexion internet pour le moment.</p>'
   + '<button onclick="location.reload()" style="background:#D4AF37;color:#17120A;border:0;border-radius:8px;padding:12px 22px;font-weight:700;cursor:pointer">Réessayer</button></div></body></html>';
 const ASSETS = [
@@ -15,6 +15,7 @@ const ASSETS = [
   '/js/select.js',
   '/js/shell.js',
   '/js/rdv.js',
+  '/js/push.js',
   '/manifest.json'
 ];
 
@@ -86,4 +87,26 @@ self.addEventListener('fetch', e => {
       });
     })
   );
+});
+
+// ── Notifications sur le téléphone ──
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'MuaBook', {
+    body: d.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/favicon-32.png',
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    data: { url: d.url || '/' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url === url && 'focus' in c) return c.focus();
+    return clients.openWindow(url);
+  }));
 });

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Réservation + diagnostic visage : données & services
+// MuaBook — Réservation + diagnostic visage : données & services
 // ═══════════════════════════════════════════════════
 import { supabase, getCurrentUser } from '/js/supabase.js';
 import { emptyQuote } from '/js/devis/model.js';
@@ -51,6 +51,11 @@ export async function getArtistServices(artistId) {
 }
 
 /** Nom public de l'artiste (via la vue artists_public). */
+// Devise des prix de la maquilleuse (EUR ou CHF) ; « * » : sans erreur si la colonne n'existe pas encore
+export async function getArtistCurrency(artistId) {
+  const { data } = await supabase.from('artists_public').select('*').eq('id', artistId).maybeSingle();
+  return data?.currency === 'CHF' ? 'CHF' : 'EUR';
+}
 export async function getArtistName(artistId) {
   const { data } = await supabase
     .from('artists_public').select('display_name').eq('id', artistId).maybeSingle();

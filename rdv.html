@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Mon rendez-vous — GlamBook</title>
+  <title>Mon rendez-vous — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <meta name="referrer" content="no-referrer"/>
   <link rel="manifest" href="/manifest.json"/>
@@ -45,7 +45,7 @@
 <a href="#main" class="skip-link">Aller au contenu</a>
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links"><a href="/artists.html" class="hide-mobile">Maquilleuses</a><span id="nav-auth"><a href="/auth/login.html">Connexion</a></span></div>
   </div>
 </nav>
@@ -93,7 +93,7 @@ function render(d) {
   // Une demande dont le devis est signé n'est plus annulable ici : c'est un engagement, on écrit à la maquilleuse
   const open = isB ? ['pending', 'confirmed'].includes(d.status) : ['pending', 'quoted'].includes(d.status) && d.quote?.status !== 'signed';
   rememberLocal({ t: token, kind: d.kind, artist: a.name, when: isB ? `${when} à ${d.time}` : when });
-  document.title = `${isB ? 'Mon rendez-vous' : 'Ma demande'} avec ${a.name || 'ma maquilleuse'} — GlamBook`;
+  document.title = `${isB ? 'Mon rendez-vous' : 'Ma demande'} avec ${a.name || 'ma maquilleuse'} — MuaBook`;
 
   main.innerHTML = `
     <div class="rv-hero">${photo ? `<img src="${esc(photo)}" alt=""/>` : ''}
@@ -103,14 +103,14 @@ function render(d) {
     ${d.first_name ? `<p class="rv-lead">Bonjour ${esc(d.first_name)}${!isB && d.status === 'pending' ? ', ' + esc(a.name || 'elle') + ' prépare votre devis.' : '.'}</p>` : ''}
     ${d.quote ? `<div class="rv-quote">
         <span class="rv-st ${d.quote.status === 'signed' ? 'ok' : 'wait'}">${d.quote.status === 'signed' ? 'Devis signé' : 'Son devis est arrivé'}</span>
-        <span class="amt">${esc(euros(d.quote.total_cents))}</span>
+        <span class="amt">${esc(euros(d.quote.total_cents, d.quote.currency || d.artist?.currency))}</span>
         <a class="btn btn-primary" href="/signature.html?t=${encodeURIComponent(d.quote.token)}">${d.quote.status === 'signed' ? 'Revoir le devis' : 'Lire et signer le devis'}</a>
       </div>` : ''}
     <div class="rv-rows">
       <div><span>Maquilleuse</span><b><a href="${fiche}" style="color:inherit;">${esc(a.name || '—')}</a></b></div>
       <div><span>${isB ? 'Quand' : 'Événement'}</span><b>${esc(isB ? `${when} à ${d.time}` : when)}</b></div>
       ${d.address ? `<div><span>Où</span><b>${esc(d.address)}</b></div>` : ''}
-      ${isB && d.service ? `<div><span>Prestation</span><b>${esc(d.service.name)}</b></div><div><span>À régler sur place</span><b style="color:var(--gb-champagne);">${esc(euros(d.service.price_cents))}</b></div>` : ''}
+      ${isB && d.service ? `<div><span>Prestation</span><b>${esc(d.service.name)}</b></div><div><span>À régler sur place</span><b style="color:var(--gb-champagne);">${esc(euros(d.service.price_cents, d.artist?.currency))}</b></div>` : ''}
       ${!isB && (d.services || []).length ? `<div><span>Prestations</span><b>${d.services.map(s => esc(s.name)).join(', ')}</b></div>` : ''}
       ${d.note ? `<div><span>${isB ? 'Votre mot' : 'Votre besoin'}</span><b style="font-weight:400;">${esc(d.note)}</b></div>` : ''}
     </div>
@@ -151,12 +151,12 @@ function downloadIcs(d) {
   const end = new Date(start.getTime() + ((d.service?.duration_min || 60) * 60000));
   const f = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const txt = (s) => String(s || '').replace(/[,;\\]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GlamBook//FR', 'BEGIN:VEVENT', `UID:${token.slice(0, 16)}@glambook`, `DTSTAMP:${f(new Date())}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MuaBook//FR', 'BEGIN:VEVENT', `UID:${token.slice(0, 16)}@muabook`, `DTSTAMP:${f(new Date())}`,
     `DTSTART:${f(start)}`, `DTEND:${f(end)}`, `SUMMARY:${txt('Maquillage avec ' + (d.artist?.name || 'ma maquilleuse'))}`,
     `LOCATION:${txt(d.address)}`, `DESCRIPTION:${txt((d.service?.name || '') + ' — ' + location.href)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  a.download = 'rendez-vous-glambook.ics'; a.click();
+  a.download = 'rendez-vous-muabook.ics'; a.click();
 }
 
 async function renderFind(msg) {
@@ -169,7 +169,7 @@ async function renderFind(msg) {
       <label>Votre e-mail<input type="email" id="fmail" autocomplete="email" inputmode="email" required/></label>
       <button class="btn btn-primary" type="submit">Recevoir mes liens</button>
       <p class="msg" id="fmsg" role="status"></p>
-    </form>` : `<p class="rv-lead" style="font-size:1rem;">L’envoi par e-mail n’est pas encore activé sur GlamBook. Utilisez le lien affiché après votre réservation, ou les rendez-vous gardés sur ce téléphone ci-dessous.</p>`}
+    </form>` : `<p class="rv-lead" style="font-size:1rem;">L’envoi par e-mail n’est pas encore activé sur MuaBook. Utilisez le lien affiché après votre réservation, ou les rendez-vous gardés sur ce téléphone ci-dessous.</p>`}
     ${local.length ? `<div class="loc"><div class="rule-head"><span class="lbl">Sur ce téléphone</span></div>
       ${local.map(x => `<a href="/rdv.html?t=${x.t}"><b>${esc(x.artist || 'Rendez-vous')}</b><span>${esc(x.when || '')}</span></a>`).join('')}</div>` : ''}
     ${user ? `<p class="rv-space">Vous avez un compte : tout est aussi dans <a href="/mes-devis.html">Mon espace</a>.</p>` : ''}

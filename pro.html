@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Maquilleuses : recevez des clientes en France et en Suisse | MuaBook</title>
+  <meta name="description" content="Maquilleuse professionnelle ? Créez votre fiche MuaBook en cinq minutes : portfolio, prix ou devis, réservations sans compte pour vos clientes, devis signés en ligne. Inscription gratuite."/>
+  <link rel="canonical" href="https://muabook.vercel.app/pro.html"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="MuaBook"/>
+  <meta property="og:title" content="Maquilleuses : rejoignez MuaBook"/>
+  <meta property="og:description" content="Votre portfolio, vos clientes, vos devis signés en ligne. Cinq minutes pour créer votre fiche."/>
+  <meta property="og:url" content="https://muabook.vercel.app/pro.html"/>
+  <meta property="og:image" content="https://muabook.vercel.app/img/bandeau-pro.jpg"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="manifest" href="/manifest.json"/>
+  <meta name="theme-color" content="#0E0E10"/>
+  <link rel="stylesheet" href="/css/main.css"/>
+  <style>
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+    .p-hero { position: relative; min-height: 560px; display: flex; align-items: flex-end; padding: 0 0 56px; overflow: hidden; border-bottom: 1px solid var(--gb-line); }
+    .p-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+    .p-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,14,16,.2) 0%, rgba(14,14,16,.92) 78%); }
+    .p-hero .wrap { position: relative; z-index: 1; width: 100%; }
+    .p-hero h1 { font-size: clamp(3.2rem, 9vw, 7rem); line-height: .86; margin: 14px 0 16px; }
+    .p-hero .lead { font-family: var(--gb-font-serif); font-style: italic; font-size: 1.4rem; color: #D9D4DB; max-width: 40ch; margin: 0 0 26px; }
+    .p-cta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .p-cta small { color: var(--gb-ink-3); font-size: .82rem; }
+    .p-sec { padding: 64px 0 0; }
+    .p-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--gb-line); }
+    .p-grid > div { padding: 26px 24px 26px 0; border-bottom: 1px solid var(--gb-line); }
+    .p-grid > div:not(:nth-child(3n+1)) { padding-left: 24px; border-left: 1px solid var(--gb-line); }
+    .p-grid .gb-ico { width: 26px; height: 26px; color: var(--gb-champagne); }
+    .p-grid h3 { font-size: 1.35rem; margin: 14px 0 6px; }
+    .p-grid p { color: var(--gb-ink-2); font-size: .92rem; line-height: 1.6; margin: 0; }
+    .p-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 22px; }
+    .p-steps .n { font-family: var(--gb-font-serif); font-style: italic; font-size: 2.4rem; color: var(--gb-gold); }
+    .p-steps h3 { font-size: 1.3rem; margin: 4px 0 6px; }
+    .p-steps p { color: var(--gb-ink-2); font-size: .92rem; line-height: 1.6; margin: 0; }
+    .p-faq details { border-bottom: 1px solid var(--gb-line); padding: 16px 0; }
+    .p-faq summary { cursor: pointer; font-weight: 700; }
+    .p-faq p { color: var(--gb-ink-2); line-height: 1.65; margin: 10px 0 0; }
+    .p-final { margin: 72px 0 0; padding: 40px; border: 1px solid var(--gb-line-strong); border-radius: var(--radius); background: var(--gb-surface); }
+    .p-final h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 12px; }
+    .p-final p { color: var(--gb-ink-2); margin: 0 0 22px; max-width: 56ch; }
+    .footer { margin-top: 80px; border-top: 1px solid var(--gb-line); padding: 32px 0; color: var(--gb-ink-3); font-size: .85rem; }
+    .footer a { color: var(--gb-ink-2); margin-right: 16px; }
+    @media (max-width: 860px) {
+      .p-grid, .p-steps { grid-template-columns: 1fr; }
+      .p-grid > div:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; }
+    }
+    @media (max-width: 600px) { .wrap { padding: 0 16px; } .p-hero { min-height: 520px; } .p-final { padding: 26px 20px; } }
+  </style>
+</head>
+<body>
+<a href="#main" class="skip-link">Aller au contenu</a>
+<nav class="nav">
+  <div class="nav-inner" style="max-width:1200px;">
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
+    <div class="nav-links">
+      <span id="nav-auth">
+        <a href="/auth/login.html">Connexion</a>
+        <a href="/auth/register.html?role=artist" class="btn-nav btn">Rejoindre</a>
+      </span>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <header class="p-hero">
+    <img src="/img/bandeau-pro.jpg" alt="" aria-hidden="true"/>
+    <div class="wrap">
+      <p class="eyebrow">Vous êtes maquilleuse · France et Suisse</p>
+      <h1>Votre talent.<br/>Vos <em>clientes</em>.</h1>
+      <p class="lead">Une fiche qui montre vos réalisations, des demandes qui arrivent déjà décrites, des devis signés depuis le téléphone.</p>
+      <div class="p-cta">
+        <a class="btn btn-primary" href="/auth/register.html?role=artist">Créer ma fiche gratuitement</a>
+        <small>Cinq minutes, depuis votre téléphone.</small>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="p-sec" aria-labelledby="t-why">
+      <div class="rule-head"><span class="lbl" id="t-why">Ce que MuaBook fait pour vous</span></div>
+      <div class="p-grid">
+        <div><span data-ico="image"></span><h3>Une vitrine qui vend</h3><p>Votre portfolio en grand, vos spécialités, vos avis. Les clientes choisissent sur pièces, pas sur une promesse.</p></div>
+        <div><span data-ico="calendar"></span><h3>Des réservations sans aller-retour</h3><p>Prix affichés et créneaux : elles réservent en un clic, sans créer de compte. Vous confirmez d’un geste.</p></div>
+        <div><span data-ico="doc"></span><h3>Des devis signés en ligne</h3><p>Pour un mariage ou un groupe : la demande arrive complète, vous répondez par un devis qu’elle signe sur son téléphone.</p></div>
+        <div><span data-ico="bell"></span><h3>Prévenue tout de suite</h3><p>Une notification sur votre téléphone à chaque demande, réservation, annulation ou message.</p></div>
+        <div><span data-ico="pin"></span><h3>Trouvée près de chez elles</h3><p>Recherche par ville et par distance, de Lyon à Genève et Lausanne. Vos prix en euros ou en francs suisses.</p></div>
+        <div><span data-ico="check"></span><h3>Vous gardez la main</h3><p>Vos tarifs, vos disponibilités, vos règles. La cliente vous règle directement.</p></div>
+      </div>
+    </section>
+
+    <section class="p-sec" aria-labelledby="t-how">
+      <div class="rule-head"><span class="lbl" id="t-how">Comment ça marche</span><span class="aside">cinq minutes</span></div>
+      <div class="p-steps">
+        <div><span class="n">01</span><h3>Votre fiche</h3><p>Nom, ville, spécialités et quelques photos prises avec votre téléphone : elles sont réduites automatiquement.</p></div>
+        <div><span class="n">02</span><h3>Vos prix ou le devis</h3><p>Affichez vos tarifs et vos créneaux, ou travaillez uniquement sur devis. Vous pouvez changer quand vous voulez.</p></div>
+        <div><span class="n">03</span><h3>En ligne</h3><p>Votre fiche apparaît dans la recherche. Partagez son lien sur Instagram ou WhatsApp.</p></div>
+      </div>
+    </section>
+
+    <section class="p-sec p-faq" aria-labelledby="t-faq">
+      <div class="rule-head"><span class="lbl" id="t-faq">Vos questions</span></div>
+      <details><summary>Combien ça coûte ?</summary><p>L’inscription est gratuite et MuaBook ne prend aucune commission sur vos prestations : la cliente vous règle directement.</p></details>
+      <details><summary>Je travaille surtout sur devis, ça marche aussi ?</summary><p>Oui. Choisissez « Sur devis » : les clientes décrivent leur événement, vous répondez avec un devis détaillé (prestations, déplacement, acompte) qu’elles signent en ligne.</p></details>
+      <details><summary>Je suis en Suisse.</summary><p>MuaBook fonctionne en France et en Suisse romande. Vos prix et vos devis s’affichent en francs suisses si vous le choisissez.</p></details>
+      <details><summary>Et si je veux faire une pause ?</summary><p>Un bouton met votre fiche hors ligne à tout moment, et vous la remettez en ligne quand vous voulez.</p></details>
+    </section>
+
+    <section class="p-final">
+      <p class="eyebrow">Lancement</p>
+      <h2>Faites partie des <em>premières</em>.</h2>
+      <p>MuaBook ouvre avec un petit groupe de maquilleuses. Vos retours façonnent l’outil : dites-nous ce qui vous manque, on le construit.</p>
+      <div class="p-cta">
+        <a class="btn btn-primary" href="/auth/register.html?role=artist">Créer ma fiche</a>
+        <a class="btn btn-ghost" href="/artists.html">Voir les fiches en ligne</a>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="footer"><div class="wrap">
+  <a href="/">MuaBook</a><a href="/artists.html">Maquilleuses</a><a href="/legal/cgu.html">CGU</a><a href="/legal/mentions-legales.html">Mentions légales</a>
+</div></footer>
+<script type="module">
+  import { ICON } from '/js/utils.js';
+  import { initNav } from '/js/nav.js';
+  document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
+  initNav();
+</script>
+</body>
+</html>

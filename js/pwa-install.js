@@ -16,9 +16,9 @@
   banner.id = 'pwa-banner';
   banner.innerHTML = `
     <div id="pwa-banner-inner">
-      <img src="/icons/icon-192.png" alt="GlamBook" id="pwa-banner-icon"/>
+      <img src="/icons/icon-192.png" alt="MuaBook" id="pwa-banner-icon"/>
       <div id="pwa-banner-text">
-        <strong>Installer GlamBook</strong>
+        <strong>Installer MuaBook</strong>
         <span>Accédez à l'app depuis votre écran d'accueil</span>
       </div>
       <button id="pwa-btn-install">Installer</button>

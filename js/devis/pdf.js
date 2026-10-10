@@ -1,14 +1,14 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Devis : génération PDF (jsPDF + autotable)
+// MuaBook — Devis : génération PDF (jsPDF + autotable)
 // Design sobre & élégant, adapté au secteur beauté / mariage.
 // ═══════════════════════════════════════════════════
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm';
 import autoTable from 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/+esm';
-import { computeTotals, euros as eurosFr } from '/js/devis/model.js';
+import { computeTotals, euros as eurosFr, setCurrency, vatExemptText } from '/js/devis/model.js';
 // Helvetica (jsPDF) ne connaît pas l'espace fine insécable des milliers : « 1 200 € » s'affichait avec un caractère parasite
 const euros = (c) => eurosFr(c).replace(/[\u202F\u00A0]/g, ' ');
 
-// Palette (RGB) alignée sur le design system GlamBook
+// Palette (RGB) alignée sur le design system MuaBook
 const ROSE  = [232, 84, 122];
 const ROSEF = [196, 58, 96];
 const OR    = [212, 175, 55];
@@ -31,6 +31,7 @@ const dateFR = (d, withTime = false) => {
  * @returns {jsPDF}
  */
 export function buildQuotePdf(quote) {
+  if (quote?.currency) setCurrency(quote.currency);
   const t = computeTotals(quote);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();   // 210
@@ -45,11 +46,11 @@ export function buildQuotePdf(quote) {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.setTextColor(...ROSE);
-  doc.text('Glam', M, 20);
-  const glamW = doc.getTextWidth('Glam');
+  doc.setTextColor(244, 242, 245);
+  doc.text('MUA', M, 20);
+  const glamW = doc.getTextWidth('MUA');
   doc.setTextColor(...OR);
-  doc.text('Book', M + glamW, 20);
+  doc.text('BOOK', M + glamW, 20);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -181,7 +182,7 @@ export function buildQuotePdf(quote) {
   if (quote.vatExempt) {
     doc.setFont('helvetica', 'italic'); doc.setFontSize(7.6);
     doc.setTextColor(...GRIS);
-    doc.text('TVA non applicable, art. 293 B du CGI', boxX, y);
+    doc.text(vatExemptText(), boxX, y);
     y += 5.6;
   } else {
     row(`TVA (${quote.vatRate} %)`, euros(t.vatCents));
@@ -254,7 +255,7 @@ export function buildQuotePdf(quote) {
   doc.line(M, pageH - 12, W - M, pageH - 12);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
   doc.setTextColor(...GRIS);
-  doc.text('Devis généré via GlamBook — glambook', M, pageH - 8);
+  doc.text('Devis généré via MuaBook', M, pageH - 8);
   doc.text(quote.mua.name || '', W - M, pageH - 8, { align: 'right' });
 
   return doc;
@@ -270,6 +271,7 @@ const escHtml = (s) => String(s ?? '')
  * Le bouton « Télécharger le PDF » fournit le fichier réel.
  */
 export function previewQuotePdf(quote) {
+  if (quote?.currency) setCurrency(quote.currency);
   document.getElementById('gb-pdf-modal')?.remove();
   const t = computeTotals(quote);
 
@@ -333,7 +335,7 @@ function quoteToHtml(q, t) {
       <b>Prestation prévue :</b> <span style="color:#111;">${escHtml(dateFR(q.eventDate, true))}${q.client.eventAddress ? ' — ' + escHtml(q.client.eventAddress) : ''}</span>
     </div>` : '';
   const tvaRow = q.vatExempt
-    ? `<div style="font-style:italic;font-size:12px;color:#6B7280;text-align:right;margin:2px 0;">TVA non applicable, art. 293 B du CGI</div>`
+    ? `<div style="font-style:italic;font-size:12px;color:#6B7280;text-align:right;margin:2px 0;">${vatExemptText()}</div>`
     : `<div style="display:flex;justify-content:space-between;font-size:13px;color:#6B7280;padding:3px 0;">TVA (${escHtml(q.vatRate)} %)<b style="color:#111;">${escHtml(euros(t.vatCents))}</b></div>`;
   const depositRows = t.depositCents > 0 ? `
     <div style="display:flex;justify-content:space-between;font-size:13px;color:#6B7280;padding:3px 0;">Acompte à la réservation<b style="color:#111;">${escHtml(euros(t.depositCents))}</b></div>
@@ -346,7 +348,7 @@ function quoteToHtml(q, t) {
 
   return `
     <div style="background:#111;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
-      <div style="font-size:20px;font-weight:900;color:#E8547A;letter-spacing:-.03em;">Glam<span style="color:#D4AF37;">Book</span></div>
+      <div style="font-size:20px;font-weight:900;color:#17151A;letter-spacing:.04em;">MUA<span style="color:#B8952B;">BOOK</span></div>
       <div style="text-align:right;color:#fff;">
         <div style="font-weight:800;">${escHtml(q.quoteNumber || 'DEVIS')}</div>
         <div style="font-size:11px;color:#bbb;">Émis le ${escHtml(dateFR(new Date()))}${q.validUntil ? ' · valable jusqu’au ' + escHtml(dateFR(q.validUntil)) : ''}</div>
@@ -385,11 +387,13 @@ function quoteToHtml(q, t) {
 
 /** Renvoie une dataURL du PDF (pour embed <iframe> ou téléchargement). */
 export function quotePdfDataUrl(quote) {
+  if (quote?.currency) setCurrency(quote.currency);
   return buildQuotePdf(quote).output('datauristring');
 }
 
 /** Télécharge le PDF. */
 export function downloadQuotePdf(quote) {
+  if (quote?.currency) setCurrency(quote.currency);
   const doc = buildQuotePdf(quote);
   doc.save(`${quote.quoteNumber || 'devis'}.pdf`);
 }

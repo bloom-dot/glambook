@@ -11,12 +11,13 @@
 // Variables : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM, PUBLIC_SITE_URL
 const crypto = require('crypto');
 const { originAllowed } = require('./_shared');
+const { pushToUser, pushEnabled } = require('./_push');
 
-const SITE = (process.env.PUBLIC_SITE_URL || 'https://glambook-pi.vercel.app').replace(/\/+$/, '');
+const SITE = (process.env.PUBLIC_SITE_URL || 'https://muabook.vercel.app').replace(/\/+$/, '');
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const euros = (c) => (Math.round(Number(c) || 0) / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const euros = (c, cur) => (Math.round(Number(c) || 0) / 100).toLocaleString('fr-FR', { style: 'currency', currency: cur === 'CHF' ? 'CHF' : 'EUR' });
 const dateFr = (d, withTime) => {
   if (!d) return '';
   const x = new Date(d);
@@ -47,7 +48,7 @@ module.exports = async function handler(req, res) {
     // ── 0. Annulation par la cliente : prévenir la maquilleuse ──
     if (cancelled) {
       if (!TOKEN_RE.test(cancelled)) return res.status(400).json({ error: 'Lien invalide' });
-      if (!emailOn) return res.status(200).json({ ok: true, emailed: false });
+      if (!emailOn && !pushEnabled()) return res.status(200).json({ ok: true, emailed: false });
       let kind = 'request';
       let [it] = await get(`booking_requests?access_token=eq.${cancelled}&select=id,artist_id,status,client_name,event_date`);
       if (!it) { kind = 'booking'; [it] = await get(`bookings?access_token=eq.${cancelled}&select=id,artist_id,status,client_name,date,time_slot,services(name)`); }
@@ -58,10 +59,12 @@ module.exports = async function handler(req, res) {
       if (seen.length) return res.status(200).json({ ok: true, emailed: false, already: true });
       await fetch(`${url}/rest/v1/api_usage`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ endpoint: tag }) });
       const [artist] = await get(`artists?id=eq.${it.artist_id}&select=user_id`);
+      const when = kind === 'request' ? dateFr(it.event_date, true) : `${dateFr(it.date + 'T12:00:00')} à ${it.time_slot}`;
+      await pushToUser(artist?.user_id, { title: kind === 'request' ? 'Demande annulée' : 'Rendez-vous annulé', body: `${it.client_name || 'La cliente'} · ${when}`, url: '/dashboard/artist.html', tag: 'annul-' + it.id });
+      if (!emailOn) return res.status(200).json({ ok: true, emailed: false });
       const ar = artist?.user_id ? await fetch(`${url}/auth/v1/admin/users/${artist.user_id}`, { headers: H }) : null;
       const to = ar?.ok ? (await ar.json())?.email : null;
       if (!to || /\.invalid$/i.test(to)) return res.status(200).json({ ok: true, emailed: false });
-      const when = kind === 'request' ? dateFr(it.event_date, true) : `${dateFr(it.date + 'T12:00:00')} à ${it.time_slot}`;
       const sent = await send({
         to,
         subject: kind === 'request' ? `Demande annulée — ${it.client_name || 'une cliente'}` : `Rendez-vous annulé — ${when}`,
@@ -82,10 +85,24 @@ module.exports = async function handler(req, res) {
       let [it] = await get(`booking_requests?access_token=eq.${token}&select=id,artist_id,client_name,client_email,event_date,event_address,note,services_snapshot,link_sent_at,created_at`);
       if (!it) { kind = 'booking'; [it] = await get(`bookings?access_token=eq.${token}&select=id,artist_id,client_name,client_email,client_phone,date,time_slot,address,service_id,link_sent_at,created_at`); }
       if (!it) return res.status(404).json({ error: 'Introuvable' });
+      const fresh = Date.now() - new Date(it.created_at).getTime() <= 30 * 60e3;
+      // Notification sur le téléphone de la maquilleuse : une fois, juste après la demande (même sans e-mail)
+      if (fresh && pushEnabled()) {
+        const tag = `push-new:${it.id}`;
+        const seen = await get(`api_usage?endpoint=eq.${encodeURIComponent(tag)}&select=id&limit=1`);
+        if (!seen.length) {
+          await fetch(`${url}/rest/v1/api_usage`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ endpoint: tag }) });
+          const [ar] = await get(`artists?id=eq.${it.artist_id}&select=user_id`);
+          const when = kind === 'request' ? dateFr(it.event_date, true) : `${dateFr(it.date + 'T12:00:00')} à ${it.time_slot}`;
+          await pushToUser(ar?.user_id, kind === 'request'
+            ? { title: 'Nouvelle demande de devis', body: `${it.client_name || 'Une cliente'} · ${when}`, url: '/dashboard/artist.html#demandes', tag: 'req-' + it.id }
+            : { title: 'Nouveau rendez-vous à confirmer', body: `${it.client_name || 'Une cliente'} · ${when}`, url: '/dashboard/artist.html#reservations', tag: 'bk-' + it.id });
+        }
+      }
       if (it.link_sent_at) return res.status(200).json({ ok: true, emailed: false, already: true });
       if (!emailOn) return res.status(200).json({ ok: true, emailed: false });
       // Envoi seulement juste après la demande : un vieux jeton ne sert pas à relancer des e-mails
-      if (Date.now() - new Date(it.created_at).getTime() > 30 * 60e3) return res.status(200).json({ ok: true, emailed: false, expired: true });
+      if (!fresh) return res.status(200).json({ ok: true, emailed: false, expired: true });
       // Garde-fou par connexion : 20 confirmations par heure et par adresse IP
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'inconnue';
       if (!(await underLimit('lien-ip:' + crypto.createHash('sha256').update(ip).digest('hex').slice(0, 32), 20))) return res.status(429).json({ error: 'Trop de demandes' });
@@ -95,7 +112,7 @@ module.exports = async function handler(req, res) {
       const claimed = pr.ok ? await pr.json() : [];
       if (!claimed.length) return res.status(200).json({ ok: true, emailed: false, already: true });
 
-      const [artist] = await get(`artists?id=eq.${it.artist_id}&select=display_name,user_id`);
+      const [artist] = await get(`artists?id=eq.${it.artist_id}&select=*`);
       const artistName = artist?.display_name || 'votre maquilleuse';
       let svc = null;
       if (kind === 'booking' && it.service_id) [svc] = await get(`services?id=eq.${it.service_id}&select=name,price_cents`);
@@ -110,7 +127,7 @@ module.exports = async function handler(req, res) {
           <p style="margin:0 0 14px;">Bonjour ${esc(first)},</p>
           <p style="margin:0 0 18px;line-height:1.6;color:#4B4651;">${kind === 'request'
             ? `${esc(artistName)} a bien reçu votre demande pour le <b>${esc(when)}</b>. Elle vous répondra par un devis, que vous pourrez lire et signer depuis ce même lien.`
-            : `Votre demande de rendez-vous du <b>${esc(when)}</b>${svc ? ` (${esc(svc.name)}, ${euros(svc.price_cents)} à régler sur place)` : ''} est envoyée à ${esc(artistName)}. Vous recevrez sa confirmation.`}</p>
+            : `Votre demande de rendez-vous du <b>${esc(when)}</b>${svc ? ` (${esc(svc.name)}, ${euros(svc.price_cents, artist?.currency)} à régler sur place)` : ''} est envoyée à ${esc(artistName)}. Vous recevrez sa confirmation.`}</p>
           ${button(link, kind === 'request' ? 'Suivre ma demande' : 'Voir mon rendez-vous')}
           <p style="margin:18px 0 0;font-size:13px;color:#6B6670;line-height:1.5;">Gardez cet e-mail : ce lien vous permet de suivre, ${kind === 'request' ? 'signer le devis' : 'déplacer'} ou annuler, sans mot de passe. Ne le transmettez pas.</p>`),
       });
@@ -159,7 +176,7 @@ module.exports = async function handler(req, res) {
       if (rows.length) {
         await send({
           to: mail,
-          subject: 'Vos rendez-vous GlamBook',
+          subject: 'Vos rendez-vous MuaBook',
           html: layout(`
             <p style="margin:0 0 16px;line-height:1.6;color:#4B4651;">Voici vos demandes et rendez-vous en cours. Chaque lien ouvre la page correspondante, sans mot de passe.</p>
             ${rows.map(x => `<p style="margin:0 0 10px;"><a href="${SITE}/rdv.html?t=${x.t}" style="color:#8A6A12;font-weight:600;">${esc(x.txt)}</a></p>`).join('')}
@@ -179,7 +196,7 @@ async function send({ to, subject, html, reply_to }) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM || 'GlamBook <onboarding@resend.dev>', to: [to], subject, html, reply_to: reply_to || undefined }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM || 'MuaBook <onboarding@resend.dev>', to: [to], subject, html, reply_to: reply_to || undefined }),
   });
   if (!r.ok) console.error('Resend', r.status, await r.text().catch(() => ''));
   return r.ok;
@@ -194,8 +211,8 @@ function layout(inner) {
 <body style="margin:0;background:#F4F2F5;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#17151A;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:12px;overflow:hidden;">
-<tr><td style="background:#0E0E10;padding:20px 28px;"><span style="font-size:22px;font-weight:800;letter-spacing:.04em;color:#F4F2F5;">GLAM<span style="color:#D4AF37;">BOOK</span></span></td></tr>
+<tr><td style="background:#0E0E10;padding:20px 28px;"><span style="font-size:22px;font-weight:800;letter-spacing:.04em;color:#F4F2F5;">MUA<span style="color:#D4AF37;">BOOK</span></span></td></tr>
 <tr><td style="padding:28px;font-size:15px;">${inner}</td></tr>
-<tr><td style="padding:14px 28px;border-top:1px solid #EAE6EC;font-size:12px;color:#8A8590;">E-mail envoyé par GlamBook.</td></tr>
+<tr><td style="padding:14px 28px;border-top:1px solid #EAE6EC;font-size:12px;color:#8A8590;">E-mail envoyé par MuaBook.</td></tr>
 </table></td></tr></table></body></html>`;
 }

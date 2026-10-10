@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Diagnostics visage enregistrés par la MUA (par rendez-vous)
+// MuaBook — Diagnostics visage enregistrés par la MUA (par rendez-vous)
 // ═══════════════════════════════════════════════════
 import { supabase } from '/js/supabase.js';
 import { getMyArtistId } from '/js/devis/store.js';

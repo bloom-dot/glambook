@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════
-   GlamBook Design System v3 — « Noir éditorial » (octobre 2026)
+   MuaBook Design System v3 — « Noir éditorial » (octobre 2026)
    Deux voix : des capitales serrées (Archivo étroit) pour ce qu'on lit en
    premier, l'italique du Cormorant pour la nuance. L'or reste l'action.
    ══════════════════════════════════════ */
@@ -626,3 +626,12 @@ details.done-space summary { cursor: pointer; color: var(--gb-champagne); font-w
 @media (max-width: 600px) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px; }
 }
+
+/* ── Notifications sur le téléphone ── */
+.push-card { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--gb-line-strong); border-radius: var(--gb-r-md); background: var(--gb-surface); }
+.push-card > svg { width: 24px; height: 24px; color: var(--gb-champagne); }
+.push-card .tx b { display: block; font-size: .95rem; margin-bottom: 2px; }
+.push-card .tx span { display: block; font-size: .85rem; color: var(--gb-ink-2); line-height: 1.5; }
+.push-card.is-on { border-color: var(--gb-gold); }
+.push-err { color: var(--gb-champagne); font-size: .85rem; margin: 8px 0 0; }
+@media (max-width: 560px) { .push-card { grid-template-columns: 26px minmax(0, 1fr); } .push-card .btn { grid-column: 1 / -1; } }

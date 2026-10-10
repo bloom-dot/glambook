@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Maquilleuses professionnelles — Trouvez et réservez près de chez vous | GlamBook</title>
+  <title>Maquilleuses professionnelles — Trouvez et réservez près de chez vous | MuaBook</title>
   <meta name="description" content="Parcourez les maquilleuses professionnelles disponibles : mariage, soirée, shooting. Portfolios, avis clients et réservation en ligne."/>
-  <link rel="canonical" href="https://glambook-pi.vercel.app/artists.html"/>
+  <link rel="canonical" href="https://muabook.vercel.app/artists.html"/>
   <meta property="og:type" content="website"/>
-  <meta property="og:site_name" content="GlamBook"/>
-  <meta property="og:title" content="Maquilleuses professionnelles — GlamBook"/>
+  <meta property="og:site_name" content="MuaBook"/>
+  <meta property="og:title" content="Maquilleuses professionnelles — MuaBook"/>
   <meta property="og:description" content="Portfolios, avis clients et réservation en ligne."/>
-  <meta property="og:url" content="https://glambook-pi.vercel.app/artists.html"/>
-  <meta property="og:image" content="https://glambook-pi.vercel.app/icons/icon-512.png"/>
+  <meta property="og:url" content="https://muabook.vercel.app/artists.html"/>
+  <meta property="og:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
   <meta name="twitter:card" content="summary"/>
   <link rel="preconnect" href="https://lcrrdwlnxmneqfzqediu.supabase.co"/>
   <link rel="manifest" href="/manifest.json"/>
@@ -71,7 +71,7 @@
 
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links">
       <span id="nav-auth">
         <a href="/auth/login.html">Connexion</a>
@@ -138,7 +138,7 @@
 
 <script type="module">
 import { supabase, esc, safeUrl, specialtyLabel } from '/js/supabase.js';
-import { showToast, localISODate, ICON, bookingModes, modeTag } from '/js/utils.js';
+import { showToast, localISODate, ICON, bookingModes, modeTag, fromPrice, geocodeCity as geocodeCityFRCH } from '/js/utils.js';
 import { initNav } from '/js/nav.js';
 import { enhanceSelects } from '/js/select.js';
 initNav();
@@ -172,14 +172,9 @@ async function geocodeCity(city) {
   if (!city || !city.trim()) return null;
   const key = city.trim().toLowerCase();
   if (geoCache.has(key)) return geoCache.get(key);
-  try {
-    const r = await fetch('https://api-adresse.data.gouv.fr/search/?q=' + encodeURIComponent(city.trim()) + '&type=municipality&limit=1');
-    const j = await r.json();
-    const c = j.features?.[0]?.geometry?.coordinates;
-    const res = c ? { lng: c[0], lat: c[1] } : null;
-    geoCache.set(key, res);
-    return res;
-  } catch (e) { console.warn('Géocodage impossible', e); return null; }
+  const res = await geocodeCityFRCH(city);   // France et Suisse
+  geoCache.set(key, res);
+  return res;
 }
 function haversineKm(a, b) {
   const R = 6371, toRad = (x) => x * Math.PI / 180;
@@ -365,8 +360,8 @@ async function loadArtists(reset) {
     // Pas d'etoiles tant qu'aucune cliente n'a note : cinq etoiles sur zero avis sonne faux
     const noteHtml = `<div class="card-tags">${modeTag(modes.get(a.id))}${reviews
       ? `<span class="card-note" style="margin:0;"><span class="st">★</span> ${String(Number(a.rating_avg || 5).toFixed(1)).replace('.', ',')} · ${reviews} avis</span>`
-      : `<span class="new-badge">Nouvelle sur GlamBook</span>`}</div>`;
-    const priceHtml = price ? `dès ${price} €` : 'Sur devis';
+      : `<span class="new-badge">Nouvelle sur MuaBook</span>`}</div>`;
+    const priceHtml = price ? fromPrice(price, a.currency) : 'Sur devis';
     const el  = document.createElement('a');
     el.href   = a.slug ? `/artiste/${encodeURIComponent(a.slug)}` : `/artist.html?id=${encodeURIComponent(a.id)}`;
     el.className = 'artist-card';
@@ -409,7 +404,7 @@ async function loadArtists(reset) {
   document.getElementById('header-sub').textContent = sub + (filters.date ? ` — ${new Date(filters.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : '');
   document.getElementById('results-meta').textContent = `${count} maquilleuse${count > 1 ? 's' : ''} trouvée${count > 1 ? 's' : ''}`;
   if (filters.city && !geoMode) {
-    document.title = `Maquilleuses à ${filters.city} — GlamBook`;
+    document.title = `Maquilleuses à ${filters.city} — MuaBook`;
     document.getElementById('page-title').innerHTML = `Maquilleuses à <em>${esc(filters.city)}</em>`;
   }
 }

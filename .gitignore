@@ -9,3 +9,6 @@ img/*.jpg.png
 
 # Dossier de travail des originaux IA (non versionne)
 images/
+
+# Clés privées des notifications (à coller dans Vercel, jamais publiées)
+vapid-cles.txt

@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>GlamBook — Réservez votre maquilleuse professionnelle</title>
+  <title>MuaBook — Réservez votre maquilleuse professionnelle</title>
   <meta name="description" content="Trouvez une maquilleuse professionnelle près de chez vous : portfolios, avis clientes, devis personnalisé et échange direct."/>
-  <link rel="canonical" href="https://glambook-pi.vercel.app/"/>
+  <link rel="canonical" href="https://muabook.vercel.app/"/>
 
   <!-- Open Graph -->
   <meta property="og:type" content="website"/>
-  <meta property="og:site_name" content="GlamBook"/>
-  <meta property="og:title" content="GlamBook — Réservez votre maquilleuse professionnelle"/>
+  <meta property="og:site_name" content="MuaBook"/>
+  <meta property="og:title" content="MuaBook — Réservez votre maquilleuse professionnelle"/>
   <meta property="og:description" content="Trouvez et réservez une maquilleuse professionnelle près de chez vous. Portfolios, avis clients, réservation en ligne sécurisée."/>
-  <meta property="og:url" content="https://glambook-pi.vercel.app/"/>
-  <meta property="og:image" content="https://glambook-pi.vercel.app/img/hero.jpg"/>
+  <meta property="og:url" content="https://muabook.vercel.app/"/>
+  <meta property="og:image" content="https://muabook.vercel.app/img/hero.jpg"/>
   <meta property="og:image:width" content="1376"/>
   <meta property="og:image:height" content="768"/>
   <meta property="og:image:alt" content="Maquilleuse professionnelle au travail"/>
   <meta property="og:locale" content="fr_FR"/>
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="GlamBook — Réservez votre maquilleuse professionnelle"/>
+  <meta name="twitter:title" content="MuaBook — Réservez votre maquilleuse professionnelle"/>
   <meta name="twitter:description" content="Portfolios, avis clients, réservation en ligne sécurisée."/>
-  <meta name="twitter:image" content="https://glambook-pi.vercel.app/icons/icon-512.png"/>
+  <meta name="twitter:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
 
   <!-- Données structurées -->
   <script type="application/ld+json">
@@ -31,23 +31,23 @@
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://glambook-pi.vercel.app/#org",
-        "name": "GlamBook",
-        "url": "https://glambook-pi.vercel.app/",
-        "logo": "https://glambook-pi.vercel.app/icons/icon-512.png",
+        "@id": "https://muabook.vercel.app/#org",
+        "name": "MuaBook",
+        "url": "https://muabook.vercel.app/",
+        "logo": "https://muabook.vercel.app/icons/icon-512.png",
         "description": "Plateforme de réservation de maquilleuses professionnelles en France.",
-        "contactPoint": { "@type": "ContactPoint", "email": "contact@glambook.fr", "contactType": "customer service", "availableLanguage": "French" }
+        "contactPoint": { "@type": "ContactPoint", "email": "contact@muabook.com", "contactType": "customer service", "availableLanguage": "French" }
       },
       {
         "@type": "WebSite",
-        "@id": "https://glambook-pi.vercel.app/#website",
-        "url": "https://glambook-pi.vercel.app/",
-        "name": "GlamBook",
-        "publisher": { "@id": "https://glambook-pi.vercel.app/#org" },
+        "@id": "https://muabook.vercel.app/#website",
+        "url": "https://muabook.vercel.app/",
+        "name": "MuaBook",
+        "publisher": { "@id": "https://muabook.vercel.app/#org" },
         "inLanguage": "fr-FR",
         "potentialAction": {
           "@type": "SearchAction",
-          "target": { "@type": "EntryPoint", "urlTemplate": "https://glambook-pi.vercel.app/artists.html?city={search_term_string}" },
+          "target": { "@type": "EntryPoint", "urlTemplate": "https://muabook.vercel.app/artists.html?city={search_term_string}" },
           "query-input": "required name=search_term_string"
         }
       }
@@ -64,7 +64,7 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="GlamBook"/>
+  <meta name="apple-mobile-web-app-title" content="MuaBook"/>
   <link rel="stylesheet" href="/css/main.css"/>
   <script defer src="/js/theme.js"></script>
   <style>
@@ -213,11 +213,11 @@
 
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links">
       <a href="/artists.html" class="hide-mobile nav-plain">Maquilleuses</a>
       <a href="/rdv.html" class="hide-mobile nav-plain">Mon rendez-vous</a>
-      <a href="/auth/register.html?role=artist" class="hide-mobile nav-plain">Pour les pros</a>
+      <a href="/pro.html" class="hide-mobile nav-plain">Pour les pros</a>
       <span id="nav-auth">
         <a href="/auth/login.html">Connexion</a>
         <a href="/auth/register.html" class="btn-nav btn">Rejoindre</a>
@@ -286,7 +286,7 @@
   <section class="home-me" id="home-me" hidden>
     <div class="me-box">
       <h2 id="me-hello">Bon retour</h2>
-      <div class="sub">Votre espace GlamBook en un coup d'œil.</div>
+      <div class="sub">Votre espace MuaBook en un coup d'œil.</div>
       <div id="me-rdv-wrap" hidden>
         <div class="blk-title">Vos rendez-vous à venir</div>
         <div class="rdv-list" id="me-rdv"></div>
@@ -347,19 +347,22 @@
 <footer class="footer">
   <div class="wrap">
     <div class="row">
-      <a href="/" class="nav-logo" style="font-size:1.6rem;">Glam<span>Book</span></a>
+      <a href="/" class="nav-logo" style="font-size:1.6rem;">Mua<span>Book</span></a>
       <nav class="links" aria-label="Liens utiles">
         <a href="/artists.html">Maquilleuses</a>
         <a href="/rdv.html">Mon rendez-vous</a>
-        <a href="/auth/register.html?role=artist">Pour les pros</a>
+        <a href="/pro.html">Pour les pros</a>
         <a href="/legal/mentions-legales.html">Mentions légales</a>
         <a href="/legal/cgu.html">CGU</a>
         <a href="/legal/cgv.html">CGV</a>
         <a href="/legal/confidentialite.html">Confidentialité</a>
-        <a href="mailto:contact@glambook.fr">Contact</a>
+        <a href="mailto:contact@muabook.com">Contact</a>
       </nav>
     </div>
-    <div class="copy">© 2026 GlamBook — maquilleuses professionnelles</div>
+    <nav class="links cities" aria-label="Maquilleuses par ville" style="margin-top:22px;">
+      <a href="/maquilleuse/geneve">Genève</a><a href="/maquilleuse/lausanne">Lausanne</a><a href="/maquilleuse/montreux">Montreux</a><a href="/maquilleuse/fribourg">Fribourg</a><a href="/maquilleuse/neuchatel">Neuchâtel</a><a href="/maquilleuse/sion">Sion</a><a href="/maquilleuse/annecy">Annecy</a><a href="/maquilleuse/annemasse">Annemasse</a><a href="/maquilleuse/thonon-les-bains">Thonon</a><a href="/maquilleuse/pays-de-gex">Pays de Gex</a><a href="/maquilleuse/lyon">Lyon</a><a href="/maquilleuse/chambery">Chambéry</a>
+    </nav>
+    <div class="copy">© 2026 MuaBook — maquilleuses professionnelles</div>
   </div>
 </footer>
 
@@ -368,7 +371,7 @@
 <!-- ═══ SUPABASE DATA ═══ -->
 <script type="module">
 import { supabase, esc, safeUrl, getProfile, specialtyLabel } from '/js/supabase.js';
-import { ICON, localISODate, bookingModes, modeTag } from '/js/utils.js';
+import { ICON, localISODate, bookingModes, modeTag, fromPrice } from '/js/utils.js';
 import { enhanceSelects } from '/js/select.js';
 enhanceSelects();
 
@@ -411,7 +414,7 @@ async function loadMe() {
   document.getElementById('me-hello').textContent = first ? ('Bonjour ' + first) : 'Bon retour';
   document.querySelector('#home-me .sub').textContent = isArtist
     ? 'Vos demandes et votre activité en un coup d’œil.'
-    : 'Votre espace GlamBook en un coup d’œil.';
+    : 'Votre espace MuaBook en un coup d’œil.';
   // Boutons d'action + libellé du bloc RDV selon le rôle
   document.querySelector('#home-me .me-actions').innerHTML = isArtist
     ? '<a href="/dashboard/artist.html" class="btn btn-ghost btn-sm">Mon tableau de bord</a><a href="/messages.html" class="btn btn-ghost btn-sm">Mes messages</a>'
@@ -496,10 +499,10 @@ async function loadFeatured() {
       ${coverUrl ? `<img class="artist-card-cover" src="${esc(coverUrl)}" alt="" loading="lazy"/>` : PH}
       <div class="artist-card-body">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
-          <span class="artist-name">${name}</span><span class="artist-price">${price ? 'dès ' + price + ' €' : 'Sur devis'}</span>
+          <span class="artist-name">${name}</span><span class="artist-price">${price ? fromPrice(price, a.currency) : 'Sur devis'}</span>
         </div>
         <div class="artist-city">${esc(a.city || 'France')}${specs ? ' — ' + specs : ''}</div>
-        <div class="card-tags">${modeTag(modes.get(a.id))}${(parseInt(a.review_count) || 0) ? '' : '<span class="new-badge">Nouvelle sur GlamBook</span>'}</div>
+        <div class="card-tags">${modeTag(modes.get(a.id))}${(parseInt(a.review_count) || 0) ? '' : '<span class="new-badge">Nouvelle sur MuaBook</span>'}</div>
       </div></a>`;
   }).join('');
 

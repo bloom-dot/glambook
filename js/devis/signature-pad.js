@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Pad de signature (Canvas HTML5, tactile + souris)
+// MuaBook — Pad de signature (Canvas HTML5, tactile + souris)
 // Sans dépendance externe. Gère le HiDPI, le redimensionnement,
 // et l'export en PNG dataURL (fond transparent).
 // ═══════════════════════════════════════════════════

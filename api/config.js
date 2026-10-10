@@ -11,6 +11,8 @@ module.exports = async function handler(req, res) {
     // Diagnostic visage : proposé seulement si la clé du service d'analyse est configurée
     diagnosticEnabled: !!process.env.OPENAI_API_KEY,
     // E-mails (devis, liens personnels) : sans clé, les pages proposent de copier le lien
-    emailEnabled: !!process.env.RESEND_API_KEY
+    emailEnabled: !!process.env.RESEND_API_KEY,
+    // Notifications sur le téléphone (Web Push) : clé publique VAPID, la clé privée reste sur le serveur
+    pushPublicKey: (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) ? process.env.VAPID_PUBLIC_KEY : null
   });
 };

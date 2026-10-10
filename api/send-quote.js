@@ -6,19 +6,19 @@
 // Variables d'environnement requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //   RESEND_API_KEY          -> clé API Resend (https://resend.com)
-//   MAIL_FROM               -> ex. "GlamBook <devis@votre-domaine.fr>"
-//   PUBLIC_SITE_URL         -> ex. "https://glambook-pi.vercel.app" (défaut ci-dessous)
+//   MAIL_FROM               -> ex. "MuaBook <devis@votre-domaine.fr>"
+//   PUBLIC_SITE_URL         -> ex. "https://muabook.vercel.app" (défaut ci-dessous)
 
 const { originAllowed } = require('./_shared');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SITE = process.env.PUBLIC_SITE_URL || 'https://glambook-pi.vercel.app';
+const SITE = process.env.PUBLIC_SITE_URL || 'https://muabook.vercel.app';
 
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const euros = (cents) => (Math.round(Number(cents) || 0) / 100)
-  .toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const euros = (cents, cur) => (Math.round(Number(cents) || 0) / 100)
+  .toLocaleString('fr-FR', { style: 'currency', currency: cur === 'CHF' ? 'CHF' : 'EUR' });
 
 module.exports = async function handler(req, res) {
   // CSRF — vérifier l'origine
@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
     // 2) Charger le devis + le user_id du propriétaire (embed artists)
     const qRes = await fetch(
       `${supabaseUrl}/rest/v1/quotes?id=eq.${quoteId}` +
-      `&select=id,share_token,status,quote_number,client_name,client_email,mua_name,mua_logo_url,total_cents,artist_id,artists(user_id)`,
+      `&select=*,artists(user_id)`,
       { headers: svcHeaders }
     );
     const quotes = await qRes.json();
@@ -89,9 +89,9 @@ module.exports = async function handler(req, res) {
     // 5) Envoyer l'email via Resend (si configuré)
     const resendKey = process.env.RESEND_API_KEY;
     // Expéditeur configurable via MAIL_FROM. Sans domaine vérifié dans Resend,
-    // l'adresse technique reste onboarding@resend.dev (libellé affiché « GlamBook »).
+    // l'adresse technique reste onboarding@resend.dev (libellé affiché « MuaBook »).
     // Les réponses de la cliente sont routées vers l'artiste via reply_to (ci-dessous).
-    const from = process.env.MAIL_FROM || 'GlamBook <onboarding@resend.dev>';
+    const from = process.env.MAIL_FROM || 'MuaBook <onboarding@resend.dev>';
     if (!resendKey) {
       // Pas de fournisseur email configuré : on renvoie quand même le lien pour partage manuel
       return res.status(200).json({ ok: true, emailed: false, link });
@@ -111,10 +111,10 @@ module.exports = async function handler(req, res) {
         to: [q.client_email],
         // Les réponses de la cliente arrivent directement à l'artiste.
         reply_to: user.email || undefined,
-        subject: `Votre devis ${q.quote_number || ''} — ${q.mua_name || 'GlamBook'}`,
+        subject: `Votre devis ${q.quote_number || ''} — ${q.mua_name || 'MuaBook'}`,
         html: emailHtml({
           clientName: q.client_name, muaName: q.mua_name, logoUrl: q.mua_logo_url,
-          quoteNumber: q.quote_number, total: q.total_cents, link
+          quoteNumber: q.quote_number, total: q.total_cents, link, currency: q.currency
         })
       })
     });
@@ -153,7 +153,7 @@ async function rateLimit(url, key, userId, endpoint, max, minutes, anyUser = fal
   } catch (e) { console.error('rateLimit err', e); return true; }
 }
 
-function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl }) {
+function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl, currency }) {
   // Les images en data: URL sont bloquées par la plupart des messageries → on n'affiche
   // le logo dans l'email que s'il est hébergé (http/https). PDF & aperçu l'affichent toujours.
   const logoTag = (logoUrl && /^https?:\/\//i.test(logoUrl))
@@ -167,7 +167,7 @@ function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl }) {
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.06);">
         <tr><td style="background:#111;padding:22px 28px;">
-          <span style="font-size:22px;font-weight:800;color:#E8547A;letter-spacing:-.03em;">Glam<span style="color:#D4AF37;">Book</span></span>
+          <span style="font-size:22px;font-weight:800;color:#17151A;letter-spacing:.04em;">MUA<span style="color:#B8952B;">BOOK</span></span>
           ${logoTag ? '<br/>' + logoTag : ''}
         </td></tr>
         <tr><td style="padding:28px;">
@@ -179,7 +179,7 @@ function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl }) {
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
             <tr><td style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;padding:16px 20px;">
               <span style="font-size:13px;color:#6B7280;">Montant total</span><br/>
-              <span style="font-size:22px;font-weight:800;color:#C43A60;">${euros(total)}</span>
+              <span style="font-size:22px;font-weight:800;color:#C43A60;">${euros(total, currency)}</span>
             </td></tr>
           </table>
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center">
@@ -192,7 +192,7 @@ function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl }) {
           </p>
         </td></tr>
         <tr><td style="padding:16px 28px;border-top:1px solid #E5E7EB;">
-          <p style="font-size:12px;color:#9CA3AF;margin:0;">Email envoyé via GlamBook. Si vous n'attendiez pas ce devis, ignorez ce message.</p>
+          <p style="font-size:12px;color:#9CA3AF;margin:0;">Email envoyé via MuaBook. Si vous n'attendiez pas ce devis, ignorez ce message.</p>
         </td></tr>
       </table>
     </td></tr>

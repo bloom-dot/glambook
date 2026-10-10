@@ -35,7 +35,7 @@ export async function mountShell(active) {
     const side = document.createElement('aside');
     side.className = 'pshell';
     side.setAttribute('aria-label', 'Mon espace pro');
-    side.innerHTML = `<a class="pshell-logo" href="/">Glam<span>Book</span></a>
+    side.innerHTML = `<a class="pshell-logo" href="/">Mua<span>Book</span></a>
       <div class="pshell-user"><div class="n">${e(name)}</div><div class="s">Maquilleuse</div></div>
       <nav>${PRO.map(([k, l, ic, url]) => l === undefined
         ? `<div class="pshell-sec">${e(k)}</div>`
@@ -52,7 +52,7 @@ export async function mountShell(active) {
   } else {
     const nav = document.createElement('nav');
     nav.className = 'nav';
-    nav.innerHTML = `<div class="nav-inner" style="max-width:1200px;"><a href="/" class="nav-logo">Glam<span>Book</span></a>
+    nav.innerHTML = `<div class="nav-inner" style="max-width:1200px;"><a href="/" class="nav-logo">Mua<span>Book</span></a>
       <div class="nav-links"><a href="/artists.html" class="hide-mobile">Maquilleuses</a>
       ${user ? '<a href="/mes-devis.html" class="btn-nav btn">Mon espace</a><a href="#" class="nav-quiet hide-mobile" data-logout>Déconnexion</a>' : '<a href="/auth/login.html">Connexion</a>'}</div></div>`;
     document.body.prepend(nav);

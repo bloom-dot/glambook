@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Mon espace — GlamBook</title>
+  <title>Mon espace — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
@@ -104,7 +104,7 @@
 <a href="#main" class="skip-link">Aller au contenu</a>
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links">
       <a href="/artists.html" class="hide-mobile">Maquilleuses</a>
       <a href="/messages.html">Messages</a>
@@ -159,6 +159,7 @@
   <section class="sec">
     <div class="rule-head"><span class="lbl">Mon compte</span></div>
     <div class="account"><span id="acc-email"></span><a href="#" class="btn btn-ghost btn-sm" id="btn-logout-2">Se déconnecter</a></div>
+    <div id="push-box" hidden style="margin:14px 0;"></div>
     <details class="del">
       <summary>Supprimer mon compte</summary>
       <div class="danger-zone">
@@ -177,6 +178,8 @@
   import { euros } from '/js/devis/model.js';
   import { showToast, esc, ICON, localISODate } from '/js/utils.js';
   import { notifyCancel } from '/js/rdv.js';
+  import { mountPushCard } from '/js/push.js';
+  mountPushCard(document.getElementById('push-box'), { who: 'client' }).catch(() => {});
 
   const $ = (id) => document.getElementById(id);
   const STATUS = {
@@ -284,7 +287,7 @@
           <div><div class="nm">${nm}</div>
             <div class="meta"><span>${ICON.doc} ${esc(q.quote_number || 'Devis')}</span>${when ? `<span>${ICON.calendar} ${esc(when)}</span>` : `<span>reçu le ${esc(fmt(q.created_at))}</span>`}</div></div>
           <div class="right">
-            <span class="amt">${esc(euros(q.total_cents))}</span>
+            <span class="amt">${esc(euros(q.total_cents, q.currency))}</span>
             ${q.reviewed ? '<span class="pill is-ok">Avis publié</span>' : `<span class="pill ${cls}">${lbl}</span>`}
             ${q.can_review ? `<button type="button" class="btn btn-primary btn-sm" data-review="quote" data-id="${esc(q.id)}">Laisser un avis</button>` : ''}
             <a class="btn ${signed ? 'btn-ghost' : 'btn-primary'} btn-sm" href="/signature.html?t=${encodeURIComponent(q.share_token)}">${signed ? 'Voir' : 'Lire et signer'}</a>
@@ -344,7 +347,7 @@
   async function loadBookings() {
     try {
       const { data, error } = await supabase.from('bookings')
-        .select('id,date,time_slot,status,reviewed,artist_id,address,access_token, artists(display_name,slug), services(name,price_cents)')
+        .select('id,date,time_slot,status,reviewed,artist_id,address,access_token, artists(*), services(name,price_cents)')
         .eq('client_id', user.id).order('date', { ascending: true });
       if (error || !data || !data.length) { tally('bookings', 0); return; }
       const today = localISODate();
@@ -358,7 +361,7 @@
         const nm = b.artists?.slug ? `<a href="/artiste/${encodeURIComponent(b.artists.slug)}">${esc(who)}</a>` : esc(who);
         const d = new Date(b.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
         const canReview = isPast && ['confirmed', 'done'].includes(b.status) && !b.reviewed;
-        const price = b.services?.price_cents ? euros(b.services.price_cents) : '';
+        const price = b.services?.price_cents ? euros(b.services.price_cents, b.artists?.currency) : '';
         return `<div class="row"><div><div class="nm">${nm}</div>${b.services?.name ? `<div class="svc">${esc(b.services.name)}</div>` : ''}
           <div class="meta"><span>${ICON.calendar} ${esc(d)} à ${esc(b.time_slot)}</span>${b.address ? `<span>${ICON.pin} ${esc(b.address)}</span>` : ''}</div></div>
           <div class="right">${price ? `<span class="amt">${esc(price)}</span>` : ''}

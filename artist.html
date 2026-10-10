@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Profil maquilleuse — GlamBook</title>
-  <meta name="description" content="Portfolio, avis clients et réservation en ligne de votre maquilleuse professionnelle sur GlamBook."/>
+  <title>Profil maquilleuse — MuaBook</title>
+  <meta name="description" content="Portfolio, avis clients et réservation en ligne de votre maquilleuse professionnelle sur MuaBook."/>
   <meta property="og:type" content="profile"/>
-  <meta property="og:site_name" content="GlamBook"/>
-  <meta property="og:title" content="Profil maquilleuse — GlamBook"/>
+  <meta property="og:site_name" content="MuaBook"/>
+  <meta property="og:title" content="Profil maquilleuse — MuaBook"/>
   <meta property="og:description" content="Portfolio, avis clients et réservation en ligne."/>
-  <meta property="og:image" content="https://glambook-pi.vercel.app/icons/icon-512.png"/>
+  <meta property="og:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
   <meta name="twitter:card" content="summary"/>
   <link rel="preconnect" href="https://lcrrdwlnxmneqfzqediu.supabase.co"/>
   <link rel="manifest" href="/manifest.json"/>
@@ -110,7 +110,7 @@
 
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links">
       <a href="/artists.html" class="hide-mobile">Toutes les maquilleuses</a>
       <span id="nav-auth">
@@ -194,7 +194,7 @@
 
 <script type="module">
 import { supabase, getCurrentUser, esc, safeUrl, specialtyLabel } from '/js/supabase.js';
-import { ICON, bookingModes } from '/js/utils.js';
+import { ICON, bookingModes, money, fromPrice, curOf } from '/js/utils.js';
 import { initNav } from '/js/nav.js';
 initNav();
 
@@ -242,7 +242,7 @@ async function load() {
       <h2>${loadErr ? 'Profil momentanément indisponible' : 'Ce profil n’est plus en ligne'}</h2>
       <p>${loadErr ? 'Réessayez dans un instant.' : 'La maquilleuse a peut-être mis son profil en pause.'}</p>
       <a class="btn btn-primary" href="/artists.html">Voir les maquilleuses</a></div>`;
-    document.title = 'Profil introuvable — GlamBook';
+    document.title = 'Profil introuvable — MuaBook';
     return;
   }
   artistId = a.id;
@@ -293,10 +293,10 @@ async function load() {
 
   const p = { full_name: a.display_name, avatar_url: a.avatar_url, city: a.city, region: a.region };
   const displayName = a.display_name || 'Maquilleuse';
-  document.title = `${displayName} — Maquilleuse${a.city ? ' à ' + a.city : ''} | GlamBook`;
+  document.title = `${displayName} — Maquilleuse${a.city ? ' à ' + a.city : ''} | MuaBook`;
 
   // Canonical + OG dynamiques
-  const pageUrl = a.slug ? `https://glambook-pi.vercel.app/artiste/${encodeURIComponent(a.slug)}` : location.href;
+  const pageUrl = a.slug ? `https://muabook.vercel.app/artiste/${encodeURIComponent(a.slug)}` : location.href;
   const canonical = document.createElement('link');
   canonical.rel = 'canonical'; canonical.href = pageUrl;
   document.head.appendChild(canonical);
@@ -313,7 +313,7 @@ async function load() {
     description: a.bio || 'Maquilleuse professionnelle',
     image: firstPhoto || undefined,
     address: a.city ? { '@type': 'PostalAddress', addressLocality: a.city, addressCountry: 'FR' } : undefined,
-    priceRange: a.price_from ? `À partir de ${a.price_from}€` : undefined
+    priceRange: a.price_from ? `À partir de ${a.price_from} ${curOf(a)}` : undefined
   };
   if (a.review_count > 0) {
     ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Number(a.rating_avg), reviewCount: a.review_count, bestRating: 5 };
@@ -348,7 +348,7 @@ async function load() {
   const eyebrowSpecs = (a.specialties || []).slice(0, 2).map(x => specialtyLabel(x).toLowerCase());
   document.getElementById('artist-city').textContent = [p.city || p.region || 'France', ...eyebrowSpecs].join(' · ');
   document.getElementById('artist-bio').textContent = a.bio || 'Cette maquilleuse n’a pas encore rédigé sa présentation.';
-  $id('booking-price').textContent = (a.price_from && !hideServices) ? `dès ${Math.round(a.price_from)} €` : 'Sur devis';
+  $id('booking-price').textContent = (a.price_from && !hideServices) ? fromPrice(a.price_from, a.currency) : 'Sur devis';
 
   // Note : pas d'etoiles tant qu'aucune cliente n'a note ce profil.
   // (reviewCount et non « reviews » : ce nom est repris plus bas pour la liste des avis —
@@ -363,12 +363,12 @@ async function load() {
     rt.textContent = `${avg.toFixed(1).replace('.', ',')} (${reviewCount} avis)`;
   } else {
     sd.textContent = '';
-    rt.innerHTML   = '<span class="new-badge">Nouvelle sur GlamBook</span>';
+    rt.innerHTML   = '<span class="new-badge">Nouvelle sur MuaBook</span>';
   }
 
   // Badges
   const bz = document.getElementById('badges-zone');
-  if (a.is_verified) bz.innerHTML += `<span class="badge badge-vert" title="Identité et activité contrôlées par GlamBook">${ICON.check} Vérifiée</span> `;
+  if (a.is_verified) bz.innerHTML += `<span class="badge badge-vert" title="Identité et activité contrôlées par MuaBook">${ICON.check} Vérifiée</span> `;
   if (a.review_count >= 10) bz.innerHTML += '<span class="badge badge-or"><svg class="gb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .8-4.4 4.2 1.1 6.1L12 16.8 6.7 19.7l1.1-6.1L3.4 9.4l6-.8Z"/></svg> Top artiste</span>';
 
   // Spécialités
@@ -414,7 +414,7 @@ function bookUrl(serviceId) {
       <${express ? 'a href="' + esc(bookUrl(s.id)) + '"' : 'div'} class="service-option" data-id="${esc(s.id)}">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="svc-name">${esc(s.name)}</span>
-          <span class="svc-price">${(s.price_cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: s.price_cents % 100 ? 2 : 0, maximumFractionDigits: 2 })} €</span>
+          <span class="svc-price">${money(s.price_cents, a.currency)}</span>
         </div>
         <div class="svc-dur">${esc(String(s.duration_min))} min${s.description ? ' · ' + esc(s.description) : ''}</div>
         ${express ? '<span class="svc-go">Choisir un créneau →</span>' : ''}

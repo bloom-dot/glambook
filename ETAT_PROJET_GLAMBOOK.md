@@ -383,8 +383,28 @@ Validé par Fernand. Plus aucun mur d'inscription pour demander un devis ou rés
 - Session interrompue de la veille, aussi livrée ici : migration `correctifs_2026_10_10` **appliquée** (créneau du jour déjà passé refusé, annulation impossible après signature, devis expiré non signable, garde-fous par maquilleuse, etc.), `api/notify-booking.js` (la cliente est prévenue quand sa réservation est confirmée ou refusée), CGV et confidentialité alignées sur le règlement sur place, tâche quotidienne `api/keepalive` (la base gratuite ne se met plus en pause).
 
 **À faire par Fernand** :
-1. Valider l'application de `supabase-securite-2026-10.sql`. Urgent : aujourd'hui une personne connectée peut encore se donner le rôle admin en modifiant sa propre ligne `profiles`.
+1. ~~Correctif de sécurité~~ : `supabase-securite-2026-10.sql` **appliqué le 10 octobre au soir** (8 déclencheurs vérifiés en base). La faille « rôle admin » est fermée.
 2. Resend : vérifier un domaine et définir `MAIL_FROM` sur Vercel. Sans cela, aucun e-mail n'atteint les maquilleuses ni les clientes (seule l'adresse du compte Resend reçoit).
 3. Supabase → Authentication → URL : ajouter `/auth/reset.html`, `/dashboard/bienvenue.html` et `/mes-devis.html`.
 
 **Reste connu** (non bloquant) : une maquilleuse peut techniquement lire en base le lien personnel de ses clientes (il faudrait des droits par colonne) ; `booking.html` (ancien tunnel Stripe) n'est plus relié, il est redirigé vers `/reserver.html`.
+
+## 23. Nouveau nom : MuaBook (10 octobre 2026, soir)
+
+« GlamBook » est abandonné : glambook.fr est pris et la marque Glambook est déposée par une plateforme concurrente (classe 35). Fernand a choisi **MuaBook** (MUA = makeup artist ; « book » = réserver), compris en France et en Suisse.
+- Site renommé partout : logo MUA**BOOK**, titres, textes, pages légales, e-mails (API), devis PDF, manifeste, nouvelles icônes noir et or (`icons/`), cache `muabook-v27`. Les 6 fiches de démo mises à jour en base.
+- Inchangé : l'adresse du site (glambook-pi.vercel.app), le dossier, le dépôt GitHub et le projet Supabase (« glambook ») ; ce sont des noms techniques invisibles pour les clientes.
+- Adresse de contact affichée : contact@muabook.com — **elle ne fonctionnera qu'une fois le domaine acheté** et une boîte ou une redirection créée.
+- À faire : vérifier la marque sur data.inpi.fr et swissreg.ch, acheter muabook.com (+ .fr, .ch) ; l'achat chez Amen a échoué le 10/10, à refaire (Infomaniak ou OVH). Ensuite : domaine relié à Vercel, domaine vérifié dans Resend, `MAIL_FROM` = « MuaBook <bonjour@muabook.com> ».
+
+## 24. Adresse muabook.vercel.app, notifications, francs suisses (10 octobre 2026, nuit)
+
+- **Adresse** : le site répond sur https://muabook.vercel.app (ajoutée dans Vercel → Domains). `vercel.json` redirige glambook-pi.vercel.app vers la nouvelle adresse (redirection permanente). Supabase : Site URL = muabook.vercel.app, les deux adresses sont dans Redirect URLs. Les liens déjà envoyés restent valables grâce à la redirection ; les personnes connectées doivent se reconnecter une fois (nouvelle adresse = nouvelle session).
+- **Notifications sur le téléphone (Web Push)** : `js/push.js` (abonnement), `sw.js` (affichage), `api/_push.js` (envoi, bibliothèque `web-push` 3.6.7 dans package.json). La maquilleuse est prévenue : nouvelle demande, nouvelle réservation, annulation, nouveau message. La cliente avec un compte : confirmation ou refus, nouveau message. Réglage : Accueil de l'espace pro, fin de la mise en route, Mon espace (« Mon compte »). iPhone : seulement une fois MuaBook ajouté à l'écran d'accueil.
+  - Table `push_subscriptions` + fonction `save_push_subscription` (fichier `supabase-push-2026-10.sql`).
+  - Variables Vercel : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (valeurs dans `vapid-cles.txt`, fichier exclu de Git et de Vercel).
+- **Francs suisses** : devise par maquilleuse (`artists.currency` EUR/CHF), fixée sur chaque devis à sa création (`quotes.currency`). Choix dans la mise en route (CHF proposé automatiquement pour une ville suisse) et dans Présentation. Montants en CHF sur les cartes, la fiche, la réservation, le suivi, Mon espace, les devis (éditeur, PDF, signature, e-mail). Mention TVA suisse : « Non assujettie à la TVA ». Fichier `supabase-chf-2026-10.sql`.
+- **Villes suisses** : la recherche de ville interroge aussi le service officiel suisse geo.admin.ch (suggestions, distance, région = canton).
+- Les deux migrations sont regroupées dans `supabase-a-coller-2026-10-10.sql` (à coller dans le SQL Editor : les outils de Claude n'ont pas pu les appliquer).
+- **Pages par ville** : `maquilleuse/<ville>.html` (Genève, Lausanne, Montreux, Fribourg, Neuchâtel, Sion, Annecy, Annemasse, Thonon, Pays de Gex, Lyon, Chambéry), servies à l'adresse `/maquilleuse/<ville>` (vercel.json) et listées dans le plan du site. Texte, FAQ et données structurées propres à chaque ville ; les fiches en ligne dans un rayon de 35 à 40 km s'affichent (`js/ville.js`). Pour ajouter une ville : script de génération décrit dans ce dossier de travail Claude (`gen_villes.py`), ou copier une page et changer nom, coordonnées et textes.
+- **Page « Pour les pros »** : `pro.html` (lancement, avantages, FAQ). Les liens « Pour les pros » de l'accueil y mènent. Promesses écrites : inscription gratuite, aucune commission (vrai aujourd'hui : la cliente paie la maquilleuse directement). À revoir si un abonnement payant arrive.

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Scan visage réutilisable (caméra + guide de cadrage
+// MuaBook — Scan visage réutilisable (caméra + guide de cadrage
 // + auto-détection FaceDetector natif / MediaPipe, capture → dataURL)
 // Injecte sa propre UI et ses styles dans un conteneur hôte.
 // ═══════════════════════════════════════════════════

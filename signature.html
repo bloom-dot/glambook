@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="robots" content="noindex, nofollow"/>
   <meta name="referrer" content="no-referrer"/>
-  <title>Signer votre devis — GlamBook</title>
+  <title>Signer votre devis — MuaBook</title>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -74,7 +74,7 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="brand">Glam<span>Book</span></div>
+    <div class="brand">Mua<span>Book</span></div>
 
     <!-- Chargement -->
     <div id="loading" class="card2 center-state">
@@ -156,7 +156,7 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { computeTotals, euros } from '/js/devis/model.js';
+    import { computeTotals, euros, setCurrency, vatExemptText } from '/js/devis/model.js';
     import { getQuoteByToken, signQuoteByToken } from '/js/devis/store.js';
     import { SignaturePad } from '/js/devis/signature-pad.js';
     import { showToast, esc } from '/js/utils.js';
@@ -206,7 +206,7 @@
 
       const tot = [];
       tot.push(`<div class="tr">Total HT <b>${euros(t.subtotalCents)}</b></div>`);
-      if (quote.vatExempt) tot.push(`<div class="exempt">TVA non applicable, art. 293 B du CGI</div>`);
+      if (quote.vatExempt) tot.push(`<div class="exempt">${vatExemptText()}</div>`);
       else tot.push(`<div class="tr">TVA (${quote.vatRate} %) <b>${euros(t.vatCents)}</b></div>`);
       tot.push(`<div class="tr grand">Total TTC <span class="amt">${euros(t.totalCents)}</span></div>`);
       if (t.depositCents > 0) {
@@ -293,6 +293,7 @@
       if (!token) { hide($('loading')); show($('notfound')); return; }
       try {
         quote = await getQuoteByToken(token);
+        if (quote?.currency) setCurrency(quote.currency);
         hide($('loading'));
         if (!quote) { show($('notfound')); return; }
         show($('content'));

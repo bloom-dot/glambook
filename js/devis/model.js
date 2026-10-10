@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Devis : modèle de données & calculs
+// MuaBook — Devis : modèle de données & calculs
 // Tout est stocké/calculé en CENTIMES pour éviter les erreurs de flottant.
 // ═══════════════════════════════════════════════════
 
@@ -108,10 +108,18 @@ export function computeTotals(quote) {
   };
 }
 
-/** Formate des centimes en euros FR : 12345 → "123,45 €". */
-export function euros(cents) {
+// Devise des montants affichés (EUR par défaut, CHF pour une maquilleuse en Suisse).
+// La page qui affiche un devis appelle setCurrency(devis.currency) avant de dessiner.
+let CURRENT = 'EUR';
+export function setCurrency(c) { CURRENT = c === 'CHF' ? 'CHF' : 'EUR'; }
+export const currentCurrency = () => CURRENT;
+// Mention sous les totaux d'un devis sans TVA : l'article du CGI ne vaut qu'en France
+export const vatExemptText = (cur = CURRENT) => cur === 'CHF' ? 'Non assujettie à la TVA' : 'TVA non applicable, art. 293 B du CGI';
+
+/** Formate des centimes : 12345 → "123,45 €" (ou "123,45 CHF"). */
+export function euros(cents, cur = CURRENT) {
   return (Math.round(Number(cents) || 0) / 100).toLocaleString('fr-FR', {
-    style: 'currency', currency: 'EUR',
+    style: 'currency', currency: cur === 'CHF' ? 'CHF' : 'EUR',
   });
 }
 
@@ -182,6 +190,7 @@ export function fromRow(row) {
     id: row.id,
     quoteNumber: row.quote_number,
     status: row.status,
+    currency: row.currency === 'CHF' ? 'CHF' : 'EUR',
     mua: {
       name: row.mua_name || '', siret: row.mua_siret || '', address: row.mua_address || '',
       email: row.mua_email || '', phone: row.mua_phone || '', logoUrl: row.mua_logo_url || '',

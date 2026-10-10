@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Créer ma fiche — GlamBook</title>
+  <title>Créer ma fiche — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
@@ -73,6 +73,7 @@
     .sv select { padding-right: 6px; }
     .sv .unit span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--gb-ink-3); font-size: .85rem; pointer-events: none; }
     .sv.off .n, .sv.off .unit, .sv.off select { opacity: .45; }
+    .cur-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 4px; font-size: .85rem; color: var(--gb-ink-2); }
     .sv.saved { grid-template-columns: auto minmax(0, 1fr) auto; }
     .sv.saved .p { color: var(--gb-champagne); font-weight: 600; }
     .sv-head { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gb-ink-3); padding: 10px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) 92px 92px; gap: 10px; }
@@ -124,7 +125,7 @@
 <a href="#main" class="skip-link">Aller au contenu</a>
 <nav class="nav">
   <div class="nav-inner" style="max-width:1200px;">
-    <a href="/" class="nav-logo">Glam<span>Book</span></a>
+    <a href="/" class="nav-logo">Mua<span>Book</span></a>
     <div class="nav-links"><a href="/dashboard/artist.html" class="hide-mobile">Mon espace pro</a></div>
   </div>
 </nav>
@@ -200,6 +201,10 @@
         <span class="d">Elles décrivent leur événement, vous répondez avec un devis qu’elles signent en ligne.</span>
       </button>
     </div>
+    <div class="cur-pick" role="group" aria-label="Devise de vos prix"><span>Vos prix en</span>
+      <button type="button" class="chip" data-cur="EUR" aria-pressed="true">Euros (€)</button>
+      <button type="button" class="chip" data-cur="CHF" aria-pressed="false">Francs suisses (CHF)</button>
+    </div>
     <div id="o-svc-box" hidden>
       <div class="q"><p class="q-t">Écrivez votre prix sur ce que vous proposez</p><p class="q-s" style="margin:4px 0 0;color:var(--gb-ink-3);font-size:.85rem;">La ligne se coche toute seule. Les lignes vides ne sont pas publiées.</p></div>
       <div class="sv-head" aria-hidden="true"><span></span><span>Prestation</span><span>Prix</span><span>Durée</span></div>
@@ -243,6 +248,7 @@
       <h1 style="margin-top:0;">Vous êtes <em>en ligne</em></h1>
       <p class="lead">Les clientes peuvent vous trouver dès maintenant. Partagez votre lien en bio Instagram : c’est le plus efficace pour démarrer.</p>
       <div class="share"><input id="o-link" readonly aria-label="Lien de votre fiche"/><button type="button" class="btn btn-ghost" id="o-copy">Copier</button></div>
+      <div id="push-box" hidden style="margin:18px 0;text-align:left;"></div>
       <div class="live-actions">
         <a class="btn btn-primary" id="o-see" href="#">Voir ma fiche</a>
         <a class="btn btn-ghost" href="/dashboard/artist.html">Aller à mon espace</a>
@@ -261,7 +267,8 @@
 
 <script type="module">
 import { supabase, getCurrentUser, esc } from '/js/supabase.js';
-import { ICON, SPECIALTY_LABELS, specialtyLabel, localISODate, safeUrl, showToast, SLOT_HOURS, shrinkImage } from '/js/utils.js';
+import { ICON, SPECIALTY_LABELS, specialtyLabel, localISODate, safeUrl, showToast, SLOT_HOURS, shrinkImage, suggestCities, geocodeCity } from '/js/utils.js';
+import { mountPushCard } from '/js/push.js';
 
 document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
 const $ = (id) => document.getElementById(id);
@@ -281,7 +288,7 @@ if (!artist0 && profile?.role === 'client') {
     <h2>Vous avez un compte <em>cliente</em></h2>
     <p>Pour proposer vos prestations, transformez-le en compte maquilleuse. Vos demandes et rendez-vous passés restent dans « Mon espace ».</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px;">
-      <button type="button" class="btn btn-primary" id="to-artist">Devenir maquilleuse sur GlamBook</button>
+      <button type="button" class="btn btn-primary" id="to-artist">Devenir maquilleuse sur MuaBook</button>
       <a class="btn btn-ghost" href="/mes-devis.html">Rester cliente</a>
     </div></div>`;
   await new Promise((done) => $('to-artist').addEventListener('click', async () => {
@@ -324,6 +331,7 @@ const [, , tpl, slotCount] = await Promise.all([
 const hadSlots = (slotCount.count || 0) > 0;
 
 const st = {
+  cur: artist.currency === 'CHF' ? 'CHF' : 'EUR',
   specs: new Set(artist.specialties || []),
   mode: services.length ? 'slots' : (localStorage.getItem('gb_onb_mode') || null),
   days: new Set(templ.map((s, i) => s.length ? i : -1).filter(i => i >= 0)),
@@ -367,20 +375,11 @@ $('o-city').addEventListener('input', () => {
   clearTimeout(cityT);
   const q = $('o-city').value.trim(); if (q.length < 3) return;
   cityT = setTimeout(async () => {
-    try {
-      const j = await (await fetch('https://api-adresse.data.gouv.fr/search/?type=municipality&limit=5&q=' + encodeURIComponent(q))).json();
-      $('o-city-list').innerHTML = (j.features || []).map(f => `<option value="${esc(f.properties.city || f.properties.name)}">${esc(f.properties.postcode || '')} ${esc(f.properties.context || '')}</option>`).join('');
-    } catch (_) {}
+    const list = await suggestCities(q);
+    $('o-city-list').innerHTML = list.map(c => `<option value="${esc(c.name)}">${esc(c.detail)}</option>`).join('');
   }, 250);
 });
-async function geocode(city) {
-  try {
-    const j = await (await fetch('https://api-adresse.data.gouv.fr/search/?type=municipality&limit=1&q=' + encodeURIComponent(city))).json();
-    const f = j.features?.[0]; if (!f) return null;
-    const ctx = (f.properties.context || '').split(',').map(s => s.trim());
-    return { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], region: ctx[2] || ctx[1] || null };
-  } catch (_) { return null; }
-}
+const geocode = (city) => geocodeCity(city);
 async function saveVous() {
   const name = $('o-name').value.trim(), city = $('o-city').value.trim();
   if (!name) { showToast('Indiquez le nom affiché aux clientes.', 'error'); $('o-name').focus(); return false; }
@@ -394,6 +393,8 @@ async function saveVous() {
   if (r1.error || r2.error) { console.error(r1.error || r2.error); showToast('L’enregistrement n’a pas abouti. Réessayez.', 'error'); return false; }
   Object.assign(artist, { display_name: name, specialties: [...st.specs] });
   if (profile) Object.assign(profile, { city, lat: geo?.lat ?? null, lng: geo?.lng ?? null });
+  // Ville en Suisse : prix en francs suisses par défaut (modifiable à l'étape des tarifs)
+  if (geo?.country === 'CH' && !artist.currency_set) { st.cur = 'CHF'; paintCur(); }
   if (!geo) showToast('Ville non reconnue : vous apparaîtrez dans la recherche par ville, pas par distance.', 'error');
   return true;
 }
@@ -486,6 +487,12 @@ async function saveBio() {
 }
 
 // 4. Tarifs
+const curSym = () => st.cur === 'CHF' ? 'CHF' : '€';
+function paintCur() {
+  document.querySelectorAll('[data-cur]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.cur === st.cur)));
+  document.querySelectorAll('.unit .cur').forEach(x => { x.textContent = curSym(); });
+}
+document.querySelector('.cur-pick').addEventListener('click', (e) => { const x = e.target.closest('[data-cur]'); if (!x) return; st.cur = x.dataset.cur; artist.currency_set = true; paintCur(); });
 const PRESETS = [
   { name: 'Maquillage mariée', p: 180, d: 90, c: 'mariage', on: ['mariage'] },
   { name: 'Essai maquillage mariée', p: 80, d: 60, c: 'mariage', on: ['mariage'] },
@@ -503,7 +510,7 @@ function svcRow(p, k) {
   return `<div class="sv off" data-row="${k}">
     <input type="checkbox" aria-label="Proposer ${esc(p.name || 'cette prestation')}"/>
     <span class="n">${p.custom ? `<input placeholder="Nom de la prestation" aria-label="Nom de la prestation"/>` : esc(p.name)}</span>
-    <span class="unit"><input inputmode="decimal" value="" placeholder="${p.p || ''}" aria-label="Prix en euros${p.name ? ' pour ' + esc(p.name) : ''}"/><span>€</span></span>
+    <span class="unit"><input inputmode="decimal" value="" placeholder="${p.p || ''}" aria-label="Prix en euros${p.name ? ' pour ' + esc(p.name) : ''}"/><span class="cur">€</span></span>
     <select aria-label="Durée">${DUR.map(d => `<option value="${d}" ${d === p.d ? 'selected' : ''}>${d < 60 ? d + ' min' : (d / 60).toString().replace('.', ',') + ' h' + (d % 60 ? '' : '')}</option>`).join('')}</select>
   </div>`;
 }
@@ -514,10 +521,11 @@ function renderTarifs() {
   if (st.mode !== 'slots' || $('o-svcs').dataset.ready) return;
   $('o-svcs').dataset.ready = '1';
   const have = new Set(services.map(s => s.name.toLowerCase()));
-  $('o-svcs').innerHTML = services.map(s => `<div class="sv saved"><span class="ck" style="color:var(--gb-champagne)">${ICON.check}</span><span class="n">${esc(s.name)} <small style="color:var(--gb-ink-3);font-weight:400;">· ${s.duration_min} min · déjà enregistrée</small></span><span class="p">${Math.round(s.price_cents / 100)} €</span></div>`).join('')
+  $('o-svcs').innerHTML = services.map(s => `<div class="sv saved"><span class="ck" style="color:var(--gb-champagne)">${ICON.check}</span><span class="n">${esc(s.name)} <small style="color:var(--gb-ink-3);font-weight:400;">· ${s.duration_min} min · déjà enregistrée</small></span><span class="p">${Math.round(s.price_cents / 100)} ${curSym()}</span></div>`).join('')
     // Ses spécialités d'abord
     + PRESETS.map((p, k) => [p, k]).sort((a, b) => (b[0].on.some(s => st.specs.has(s)) ? 1 : 0) - (a[0].on.some(s => st.specs.has(s)) ? 1 : 0))
       .map(([p, k]) => have.has(p.name.toLowerCase()) ? '' : svcRow(p, k)).join('');
+  paintCur();
 }
 document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; try { localStorage.setItem('gb_onb_mode', st.mode); } catch (_) {} renderTarifs(); }));
 $('o-svcs').addEventListener('change', (e) => { const r = e.target.closest('.sv'); if (r && e.target.type === 'checkbox') r.classList.toggle('off', !e.target.checked); });
@@ -530,10 +538,15 @@ $('o-svcs').addEventListener('input', (e) => {
 });
 $('o-add-svc').addEventListener('click', () => {
   $('o-svcs').insertAdjacentHTML('beforeend', svcRow({ custom: true, p: '', d: 60, on: [] }, 'x' + (extra++)));
-  const r = $('o-svcs').lastElementChild; r.classList.remove('off'); r.querySelector('input[type=checkbox]').checked = true; r.querySelector('.n input').focus();
+  const r = $('o-svcs').lastElementChild; r.classList.remove('off'); paintCur(); r.querySelector('input[type=checkbox]').checked = true; r.querySelector('.n input').focus();
 });
 async function saveTarifs() {
   if (!st.mode) { showToast('Choisissez comment on vous réserve.', 'error'); return false; }
+  // Devise (enregistrée à part : sans erreur bloquante si la base n'a pas encore la colonne)
+  if ((artist.currency || 'EUR') !== st.cur) {
+    const rc = await supabase.from('artists').update({ currency: st.cur }).eq('id', artist.id);
+    if (rc.error) console.warn('devise', rc.error); else artist.currency = st.cur;
+  }
   if (st.mode === 'quote') return true;
   const rows = [];
   for (const r of $('o-svcs').querySelectorAll('.sv:not(.saved)')) {
@@ -595,7 +608,7 @@ function checks() {
     { ok: !!(artist.display_name && profile?.city && (artist.specialties || []).length), t: 'Nom, ville et spécialités', go: 'vous' },
     { ok: photos.length >= 3, t: 'Au moins 3 photos', s: photos.length ? `${photos.length} pour l’instant` : 'Aucune pour l’instant', go: 'photos' },
     { ok: (artist.bio || '').trim().length >= 60, t: 'Une présentation', go: 'bio' },
-    { ok: st.mode === 'quote' || services.length > 0, t: st.mode === 'quote' ? 'Sur devis' : 'Vos tarifs', s: st.mode === 'quote' ? 'Les clientes vous envoient une demande' : services.length ? `${services.length} prestation${services.length > 1 ? 's' : ''} · dès ${Math.round(Math.min(...services.map(s => s.price_cents)) / 100)} €` : '', go: 'tarifs' },
+    { ok: st.mode === 'quote' || services.length > 0, t: st.mode === 'quote' ? 'Sur devis' : 'Vos tarifs', s: st.mode === 'quote' ? 'Les clientes vous envoient une demande' : services.length ? `${services.length} prestation${services.length > 1 ? 's' : ''} · dès ${Math.round(Math.min(...services.map(s => s.price_cents)) / 100)} ${curSym()}` : '', go: 'tarifs' },
   ];
 }
 function renderPreview() {
@@ -606,7 +619,7 @@ function renderPreview() {
     ${cover ? `<img class="artist-card-cover" src="${esc(cover)}" alt=""/>` : `<div class="artist-card-cover cover-ph" role="img" aria-label="Pas encore de photo">${ICON.image}</div>`}
     <div class="artist-card-body">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
-        <span class="artist-name">${esc(artist.display_name || '')}</span><span class="artist-price">${slots && artist.price_from ? 'dès ' + Math.round(artist.price_from) + ' €' : 'Sur devis'}</span>
+        <span class="artist-name">${esc(artist.display_name || '')}</span><span class="artist-price">${slots && artist.price_from ? 'dès ' + Math.round(artist.price_from) + ' ' + curSym() : 'Sur devis'}</span>
       </div>
       <div class="artist-city">${esc(profile?.city || '')}${specs ? ' — ' + esc(specs) : ''}</div>
       <div class="card-tags">${slots ? '<span class="mode-tag is-slots">Réservation en ligne</span>' : '<span class="mode-tag">Sur devis</span>'}</div>
@@ -631,6 +644,7 @@ async function goLive() {
   $('o-link').value = url; $('o-see').href = url;
   try { localStorage.removeItem('gb_onb_mode'); } catch (_) {}
   show('fin');
+  mountPushCard($('push-box'), { who: 'artist' }).catch(() => {});
   return true;
 }
 $('o-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('o-link').value); $('o-copy').textContent = 'Copié'; } catch (_) { $('o-link').select(); } });
@@ -647,7 +661,7 @@ $('next').addEventListener('click', async () => {
 });
 $('back').addEventListener('click', () => { const list = order(); const i = list.indexOf(cur); if (i > 0) show(list[i - 1]); });
 
-renderTarifs(); renderSlots();
+renderTarifs(); renderSlots(); paintCur();
 if (hadSlots) $('o-slot-sum').insertAdjacentHTML('beforeend', '<br/>Vous avez déjà des créneaux : ils sont conservés, seuls les manquants sont ajoutés.');
 // Reprise : l'étape demandée dans l'adresse, sinon la première qui manque
 const want = location.hash.slice(1);

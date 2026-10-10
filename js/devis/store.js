@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-// GlamBook — Devis : accès aux données (Supabase)
+// MuaBook — Devis : accès aux données (Supabase)
 // ═══════════════════════════════════════════════════
 import { supabase, getCurrentUser } from '/js/supabase.js';
 import { toRow, fromRow } from '/js/devis/model.js';

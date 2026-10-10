@@ -55,6 +55,58 @@ export function parseLocalDate(s) {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
+// ── Argent : chaque maquilleuse affiche ses prix en euros ou en francs suisses ──
+export const curOf = (x) => (x === 'CHF' || x?.currency === 'CHF') ? 'CHF' : 'EUR';
+export const curSymbol = (c) => curOf(c) === 'CHF' ? 'CHF' : '€';
+// Centimes → « 90 € », « 49,50 € », « 120 CHF »
+export function money(cents, cur = 'EUR') {
+  const v = Math.round(Number(cents) || 0) / 100;
+  return v.toLocaleString('fr-FR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + '\u00A0' + curSymbol(cur);
+}
+// Prix d'appel (en unités, ex. price_from) → « dès 90 € »
+export const fromPrice = (amount, cur = 'EUR') => 'dès ' + Math.round(Number(amount) || 0) + '\u00A0' + curSymbol(cur);
+
+// ── Villes de France ET de Suisse ──
+// France : Base Adresse Nationale ; Suisse : service officiel geo.admin.ch. Gratuits, sans clé.
+const CANTONS = { AG: 'Argovie', AI: 'Appenzell', AR: 'Appenzell', BE: 'Berne', BL: 'Bâle-Campagne', BS: 'Bâle-Ville', FR: 'Fribourg', GE: 'Genève', GL: 'Glaris', GR: 'Grisons', JU: 'Jura', LU: 'Lucerne', NE: 'Neuchâtel', NW: 'Nidwald', OW: 'Obwald', SG: 'Saint-Gall', SH: 'Schaffhouse', SO: 'Soleure', SZ: 'Schwytz', TG: 'Thurgovie', TI: 'Tessin', UR: 'Uri', VD: 'Vaud', VS: 'Valais', ZG: 'Zoug', ZH: 'Zurich' };
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+async function citiesFR(q, limit) {
+  try {
+    const j = await (await fetch('https://api-adresse.data.gouv.fr/search/?type=municipality&limit=' + limit + '&q=' + encodeURIComponent(q))).json();
+    return (j.features || []).map(f => {
+      const ctx = (f.properties.context || '').split(',').map(s => s.trim());
+      return { name: f.properties.city || f.properties.name, detail: `${f.properties.postcode || ''} ${ctx[1] || ''}`.trim(), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], region: ctx[2] || ctx[1] || null, country: 'FR', score: f.properties.score || 0 };
+    });
+  } catch (_) { return []; }
+}
+async function citiesCH(q, limit) {
+  try {
+    const j = await (await fetch('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&origins=gg25&sr=4326&limit=' + limit + '&searchText=' + encodeURIComponent(q))).json();
+    return (j.results || []).map(r => {
+      const label = String(r.attrs?.label || '').replace(/<[^>]+>/g, '');
+      const m = label.match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/);
+      const name = m ? m[1] : label, ct = m ? m[2] : '';
+      return { name, detail: CANTONS[ct] ? CANTONS[ct] + ' (Suisse)' : 'Suisse', lat: r.attrs.lat, lng: r.attrs.lon, region: CANTONS[ct] || null, country: 'CH', score: (r.weight || 0) / 100 };
+    });
+  } catch (_) { return []; }
+}
+// Suggestions pour un champ « ville » (les deux pays mêlés, le nom exact d'abord)
+export async function suggestCities(q, limit = 6) {
+  if (!q || q.trim().length < 2) return [];
+  const [fr, ch] = await Promise.all([citiesFR(q, limit), citiesCH(q, 4)]);
+  const n = norm(q);
+  return [...fr, ...ch].sort((a, b) => (norm(b.name).startsWith(n) - norm(a.name).startsWith(n)) || (b.score - a.score)).slice(0, limit);
+}
+// Une ville → { lat, lng, region, country } ou null. country : 'FR' | 'CH' pour forcer un pays.
+export async function geocodeCity(city, country) {
+  if (!city || !city.trim()) return null;
+  const q = city.trim(), n = norm(q);
+  const [fr, ch] = await Promise.all([country === 'CH' ? [] : citiesFR(q, 3), country === 'FR' ? [] : citiesCH(q, 3)]);
+  const exact = [...ch, ...fr].filter(c => norm(c.name) === n);
+  const best = exact.find(c => c.country === (country || 'CH')) || exact[0] || fr.find(c => c.score >= 0.6) || ch[0] || fr[0];
+  return best ? { lat: best.lat, lng: best.lng, region: best.region, country: best.country } : null;
+}
+
 // Heures proposées pour les créneaux : une seule liste pour la mise en route et l'agenda,
 // sinon une heure choisie d'un côté devient invisible (et effacée) de l'autre.
 export const SLOT_HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
@@ -110,6 +162,7 @@ export const ICON = {
   lock:     svg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
   camera:   svg('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>'),
   trash:    svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  bell: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   check:    svg('<path d="m5 12 5 5 9-10"/>'),
   home:     svg('<path d="M4 11 12 4l8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h4v-5h2v5h4a1 1 0 0 0 1-1v-9"/>'),
   external: svg('<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),

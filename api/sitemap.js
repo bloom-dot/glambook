@@ -1,10 +1,12 @@
 // Sitemap dynamique : pages statiques + profils artistes actifs (slug)
-const SITE = (process.env.PUBLIC_SITE_URL || 'https://glambook-pi.vercel.app').replace(/\/+$/, '');
+const SITE = (process.env.PUBLIC_SITE_URL || 'https://muabook.vercel.app').replace(/\/+$/, '');
 
 module.exports = async function handler(req, res) {
   const staticPages = [
     { loc: '/', priority: '1.0', changefreq: 'daily' },
     { loc: '/artists.html', priority: '0.9', changefreq: 'daily' },
+    { loc: '/pro.html', priority: '0.7', changefreq: 'monthly' },
+    ...["geneve", "lausanne", "montreux", "fribourg", "neuchatel", "sion", "annecy", "annemasse", "thonon-les-bains", "pays-de-gex", "lyon", "chambery"].map(v => ({ loc: '/maquilleuse/' + v, priority: '0.8', changefreq: 'weekly' })),
     { loc: '/legal/mentions-legales.html', priority: '0.2', changefreq: 'yearly' },
     { loc: '/legal/cgu.html', priority: '0.2', changefreq: 'yearly' },
     { loc: '/legal/cgv.html', priority: '0.2', changefreq: 'yearly' },

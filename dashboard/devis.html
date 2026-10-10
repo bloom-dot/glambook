@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Nouveau devis — GlamBook</title>
+  <title>Nouveau devis — MuaBook</title>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -133,7 +133,7 @@
     <div class="panel">
       <h2>Prestations</h2>
       <div class="items-head">
-        <span>Intitulé</span><span style="text-align:center">Qté</span><span style="text-align:right">Prix unit. (€)</span><span style="text-align:right">Total</span><span></span>
+        <span>Intitulé</span><span style="text-align:center">Qté</span><span style="text-align:right">Prix unit. (<span class="cur">€</span>)</span><span style="text-align:right">Total</span><span></span>
       </div>
       <div id="items"></div>
       <button class="btn btn-ghost btn-sm" id="btnAddItem" style="margin-top:6px">+ Ajouter une prestation</button>
@@ -144,8 +144,8 @@
       <h2>Déplacement, TVA &amp; paiement</h2>
       <div class="grid2">
         <div class="field"><label for="travel_km">Distance (km, aller-retour)</label><input id="travel_km" type="number" min="0" step="1" value="0"/></div>
-        <div class="field"><label for="travel_rate">Tarif au km (€)</label><input id="travel_rate" type="number" min="0" step="0.05" value="0.50"/></div>
-        <div class="field"><label for="deposit">Acompte demandé (€)</label><input id="deposit" type="number" min="0" step="1" value="0"/></div>
+        <div class="field"><label for="travel_rate">Tarif au km (<span class="cur">€</span>)</label><input id="travel_rate" type="number" min="0" step="0.05" value="0.50"/></div>
+        <div class="field"><label for="deposit">Acompte demandé (<span class="cur">€</span>)</label><input id="deposit" type="number" min="0" step="1" value="0"/></div>
         <div class="field">
           <label for="vat_mode">Régime TVA</label>
           <select id="vat_mode">
@@ -182,7 +182,7 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { emptyQuote, computeTotals, euros, parseEuros, lineTotalCents, validateForSend, generateQuoteNumber } from '/js/devis/model.js';
+    import { emptyQuote, computeTotals, euros, parseEuros, lineTotalCents, validateForSend, generateQuoteNumber, setCurrency, currentCurrency, vatExemptText } from '/js/devis/model.js';
     import { saveQuote, markAsSent, emailQuote, signatureUrl, getMyArtistId, getQuote, getShareToken, listMyQuotes } from '/js/devis/store.js';
     import { supabase, getCurrentUser, getProfile } from '/js/supabase.js';
     import { fromRow as requestFromRow, requestToQuote } from '/js/booking/store.js';
@@ -227,7 +227,7 @@
       rows.push(`<div class="tr">Total prestations <b>${euros(t.prestationsCents)}</b></div>`);
       if (t.travelCents > 0) rows.push(`<div class="tr">Frais de déplacement <b>${euros(t.travelCents)}</b></div>`);
       rows.push(`<div class="tr">Total HT <b>${euros(t.subtotalCents)}</b></div>`);
-      if (quote.vatExempt) rows.push(`<div class="exempt-note">TVA non applicable, art. 293 B du CGI</div>`);
+      if (quote.vatExempt) rows.push(`<div class="exempt-note">${vatExemptText()}</div>`);
       else rows.push(`<div class="tr">TVA (${quote.vatRate} %) <b>${euros(t.vatCents)}</b></div>`);
       rows.push(`<div class="tr grand">Total TTC <span class="amt">${euros(t.totalCents)}</span></div>`);
       if (t.depositCents > 0) {
@@ -414,12 +414,21 @@
     (async () => {
       if (!(await getCurrentUser())) { location.href = '/auth/login.html?redirect=' + encodeURIComponent(location.pathname + location.search); return; }
       const editId = new URLSearchParams(location.search).get('id');
+      // Devise : celle de la maquilleuse pour un nouveau devis, celle du devis sinon (« * » : sans erreur avant la migration)
+      try {
+        const u = await getCurrentUser();
+        const { data: me } = await supabase.from('artists').select('*').eq('user_id', u.id).maybeSingle();
+        setCurrency(me?.currency);
+      } catch (_) {}
+      const paintCur = () => document.querySelectorAll('.cur').forEach(el => { el.textContent = currentCurrency() === 'CHF' ? 'CHF' : '€'; });
+      paintCur();
 
       if (editId) {
         try {
           const loaded = await getQuote(editId);
           if (loaded) {
             quote = loaded;
+            setCurrency(quote.currency); paintCur();
             document.querySelector('.top h1').textContent = 'Modifier le devis';
             $('quoteNo').textContent = `${quote.quoteNumber} · ${STATUS_LABEL[quote.status] || 'Brouillon'}`;
             fillForm(quote);

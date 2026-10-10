@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Demande de devis — GlamBook</title>
+  <title>Demande de devis — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
@@ -101,7 +101,7 @@
 </head>
 <body>
 <nav class="nav"><div class="nav-inner">
-  <a href="/" class="nav-logo">Glam<span>Book</span></a>
+  <a href="/" class="nav-logo">Mua<span>Book</span></a>
   <div class="nav-links"><a href="javascript:history.back()">← Retour</a></div>
 </div></nav>
 
@@ -218,8 +218,8 @@
 
 <script type="module">
   import { supabase, getCurrentUser, getProfile } from '/js/supabase.js';
-  import { getArtistServices, getArtistName, requestFaceDiagnostic, createBookingRequest } from '/js/booking/store.js';
-  import { euros } from '/js/devis/model.js';
+  import { getArtistServices, getArtistName, getArtistCurrency, requestFaceDiagnostic, createBookingRequest } from '/js/booking/store.js';
+  import { euros, setCurrency } from '/js/devis/model.js';
   import { showToast, esc, ICON } from '/js/utils.js';
   import { rememberLocal, sendLink, renderDone, errorText } from '/js/rdv.js';
 
@@ -263,7 +263,9 @@
   // ── ÉTAPE A : services + préremplissage ──
   (async () => {
     try {
-      state.services = await getArtistServices(artistId);
+      const [svcs, cur] = await Promise.all([getArtistServices(artistId), getArtistCurrency(artistId).catch(() => 'EUR')]);
+      setCurrency(cur);
+      state.services = svcs;
       $('svc-list').innerHTML = state.services.length
         ? state.services.map(s => `
           <label class="svc" data-id="${esc(s.id)}">
