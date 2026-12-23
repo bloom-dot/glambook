@@ -12,3 +12,11 @@ images/
 
 # Clés privées des notifications (à coller dans Vercel, jamais publiées)
 vapid-cles.txt
+
+# Cloudflare : dossier fabriqué à la publication, clés locales
+dist/
+.wrangler/
+.dev.vars
+
+# Sauvegardes de la base : contiennent des adresses e-mail, jamais publiées
+sauvegardes/

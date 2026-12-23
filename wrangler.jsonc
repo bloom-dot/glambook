@@ -1,0 +1,28 @@
+{
+  // Hébergement Cloudflare de MuaBook (Workers + fichiers statiques).
+  // Le jour où muabook.com est acheté : changer PUBLIC_SITE_URL ci-dessous, rien d'autre dans le code.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "muabook",
+  "account_id": "43004bace345638f9fb42dc4d3587b63",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node cloudflare/build.mjs" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "triggers": { "crons": ["17 */6 * * *"] },
+  "observability": { "enabled": true },
+  "keep_vars": true,
+  "vars": {
+    "PUBLIC_SITE_URL": "https://muabook.SOUSDOMAINE.workers.dev",
+    "SUPABASE_URL": "https://lcrrdwlnxmneqfzqediu.supabase.co",
+    "VAPID_SUBJECT": "mailto:contact@muabook.com",
+    "VAPID_PUBLIC_KEY": "A_REMPLACER"
+  }
+  // Secrets, envoyés par installer-cloudflare.bat (jamais écrits ici) :
+  // SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, VAPID_PRIVATE_KEY
+}

@@ -24,7 +24,11 @@ async function pushToUser(userId, payload) {
     let sent = 0;
     await Promise.all(subs.map(async (s) => {
       try {
-        await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, urgency: 'high' });
+        // web-push chiffre et signe ; l'envoi passe par fetch, qui marche aussi bien sur Cloudflare que sur Vercel
+        const d = wp.generateRequestDetails({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400, urgency: 'high' });
+        const h = { ...d.headers }; delete h['Content-Length'];
+        const pr = await fetch(d.endpoint, { method: 'POST', headers: h, body: d.body });
+        if (!pr.ok) throw { statusCode: pr.status, body: await pr.text().catch(() => '') };
         sent++;
       } catch (err) {
         // Abonnement expiré ou retiré par le téléphone : on le supprime

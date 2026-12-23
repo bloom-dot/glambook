@@ -9,13 +9,13 @@ import { computeTotals, euros as eurosFr, setCurrency, vatExemptText } from '/js
 const euros = (c) => eurosFr(c).replace(/[\u202F\u00A0]/g, ' ');
 
 // Palette (RGB) alignée sur le design system MuaBook
-const ROSE  = [232, 84, 122];
-const ROSEF = [196, 58, 96];
+const ROSE  = [184, 149, 43];   // or (anciennement rose)
+const ROSEF = [138, 106, 18];
 const OR    = [212, 175, 55];
 const NOIR  = [17, 17, 17];
 const GRIS  = [107, 114, 128];
 const BORD  = [229, 231, 235];
-const ROSECL = [253, 232, 239];
+const ROSECL = [250, 244, 226];
 
 const dateFR = (d, withTime = false) => {
   if (!d) return '—';
@@ -65,7 +65,7 @@ export function buildQuotePdf(quote) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(200, 200, 200);
-  doc.text(`Émis le ${dateFR(new Date())}`, W - M, 22, { align: 'right' });
+  doc.text(`Émis le ${dateFR(quote.createdAt || new Date())}`, W - M, 22, { align: 'right' });
   if (quote.validUntil) {
     doc.text(`Valable jusqu'au ${dateFR(quote.validUntil)}`, W - M, 27, { align: 'right' });
   }
@@ -111,7 +111,7 @@ export function buildQuotePdf(quote) {
   const muaEnd = lines(M, [
     quote.mua.name,
     quote.mua.address,
-    quote.mua.siret ? `SIRET : ${quote.mua.siret}` : '',
+    quote.mua.siret ? `${quote.currency === 'CHF' ? 'IDE' : 'SIRET'} : ${quote.mua.siret}` : '',
     quote.mua.email, quote.mua.phone,
   ]);
   const cliEnd = lines(M + colW + 8, [
@@ -289,7 +289,7 @@ export function previewQuotePdf(quote) {
   actions.style.cssText = 'display:flex;gap:8px;';
   const dl = document.createElement('button');
   dl.textContent = '⬇ Télécharger le PDF';
-  dl.style.cssText = 'background:#E8547A;color:#fff;border:none;font-weight:700;font-size:.82rem;padding:9px 16px;border-radius:8px;cursor:pointer;';
+  dl.style.cssText = 'background:#D4AF37;color:#17120A;border:none;font-weight:700;font-size:.82rem;padding:9px 16px;border-radius:8px;cursor:pointer;';
   dl.onclick = () => downloadQuotePdf(quote);
   const close = document.createElement('button');
   close.textContent = 'Fermer';
@@ -301,7 +301,7 @@ export function previewQuotePdf(quote) {
   const scroll = document.createElement('div');
   scroll.style.cssText = 'flex:1 1 auto;overflow:auto;padding:20px 12px;-webkit-overflow-scrolling:touch;';
   const sheet = document.createElement('div');
-  sheet.style.cssText = 'max-width:720px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);';
+  sheet.style.cssText = 'max-width:720px;margin:0 auto;background:#fff;color:#111;border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);';
   sheet.innerHTML = quoteToHtml(quote, t);
   scroll.appendChild(sheet);
 
@@ -327,11 +327,11 @@ function quoteToHtml(q, t) {
     ? `<tr><td style="padding:9px 6px;border-bottom:1px solid #F3F4F6;">Frais de déplacement (${escHtml(q.travelDistanceKm)} km × ${escHtml(euros(q.travelRateCents))}/km)</td><td></td><td></td><td style="padding:9px 6px;border-bottom:1px solid #F3F4F6;text-align:right;font-weight:700;">${escHtml(euros(t.travelCents))}</td></tr>`
     : '';
   const party = (label, lines) => `<div style="flex:1;min-width:180px;">
-    <div style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#E8547A;margin-bottom:6px;border-bottom:1px solid #E5E7EB;padding-bottom:3px;">${label}</div>
+    <div style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#B8952B;margin-bottom:6px;border-bottom:1px solid #E5E7EB;padding-bottom:3px;">${label}</div>
     ${lines.filter(Boolean).map((l,i)=>`<div style="font-size:${i===0?'14px':'12.5px'};font-weight:${i===0?'700':'400'};color:${i===0?'#111':'#6B7280'};margin-bottom:2px;">${escHtml(l)}</div>`).join('')}
   </div>`;
   const eventBand = (q.eventDate || q.client.eventAddress) ? `
-    <div style="background:#FDE8EF;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:13px;color:#C43A60;">
+    <div style="background:#FAF4E2;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:13px;color:#8A6A12;">
       <b>Prestation prévue :</b> <span style="color:#111;">${escHtml(dateFR(q.eventDate, true))}${q.client.eventAddress ? ' — ' + escHtml(q.client.eventAddress) : ''}</span>
     </div>` : '';
   const tvaRow = q.vatExempt
@@ -348,16 +348,16 @@ function quoteToHtml(q, t) {
 
   return `
     <div style="background:#111;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
-      <div style="font-size:20px;font-weight:900;color:#17151A;letter-spacing:.04em;">MUA<span style="color:#B8952B;">BOOK</span></div>
+      <div style="font-size:20px;font-weight:900;color:#F4F2F5;letter-spacing:.04em;">MUA<span style="color:#D4AF37;">BOOK</span></div>
       <div style="text-align:right;color:#fff;">
         <div style="font-weight:800;">${escHtml(q.quoteNumber || 'DEVIS')}</div>
-        <div style="font-size:11px;color:#bbb;">Émis le ${escHtml(dateFR(new Date()))}${q.validUntil ? ' · valable jusqu’au ' + escHtml(dateFR(q.validUntil)) : ''}</div>
+        <div style="font-size:11px;color:#bbb;">Émis le ${escHtml(dateFR(q.createdAt || new Date()))}${q.validUntil ? ' · valable jusqu’au ' + escHtml(dateFR(q.validUntil)) : ''}</div>
       </div>
     </div>
     <div style="padding:20px 22px;">
       ${q.mua.logoUrl ? `<div style="margin-bottom:14px;"><img src="${escHtml(q.mua.logoUrl)}" alt="Logo" style="max-height:48px;max-width:180px;object-fit:contain;"/></div>` : ''}
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px;">
-        ${party('Prestataire', [q.mua.name, q.mua.address, q.mua.siret ? 'SIRET : '+q.mua.siret : '', q.mua.email, q.mua.phone])}
+        ${party('Prestataire', [q.mua.name, q.mua.address, q.mua.siret ? (q.currency === 'CHF' ? 'IDE : ' : 'SIRET : ')+q.mua.siret : '', q.mua.email, q.mua.phone])}
         ${party('Cliente', [q.client.name, q.client.email, q.client.phone])}
       </div>
       ${eventBand}
@@ -373,7 +373,7 @@ function quoteToHtml(q, t) {
       <div style="max-width:300px;margin-left:auto;margin-top:12px;">
         <div style="display:flex;justify-content:space-between;font-size:13px;color:#6B7280;padding:3px 0;">Total HT<b style="color:#111;">${escHtml(euros(t.subtotalCents))}</b></div>
         ${tvaRow}
-        <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:800;border-top:2px solid #E8547A;margin-top:6px;padding-top:8px;">Total TTC<span style="color:#C43A60;">${escHtml(euros(t.totalCents))}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:800;border-top:2px solid #B8952B;margin-top:6px;padding-top:8px;">Total TTC<span style="color:#8A6A12;">${escHtml(euros(t.totalCents))}</span></div>
         ${depositRows}
       </div>
       ${terms}${notes}

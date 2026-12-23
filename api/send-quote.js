@@ -11,7 +11,7 @@
 
 const { originAllowed } = require('./_shared');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SITE = process.env.PUBLIC_SITE_URL || 'https://muabook.vercel.app';
+const SITE = (process.env.PUBLIC_SITE_URL || 'https://muabook.vercel.app').replace(/\/+$/, '');
 
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -167,7 +167,7 @@ function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl, cur
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.06);">
         <tr><td style="background:#111;padding:22px 28px;">
-          <span style="font-size:22px;font-weight:800;color:#17151A;letter-spacing:.04em;">MUA<span style="color:#B8952B;">BOOK</span></span>
+          <span style="font-size:22px;font-weight:800;color:#F4F2F5;letter-spacing:.04em;">MUA<span style="color:#D4AF37;">BOOK</span></span>
           ${logoTag ? '<br/>' + logoTag : ''}
         </td></tr>
         <tr><td style="padding:28px;">
@@ -179,11 +179,11 @@ function emailHtml({ clientName, muaName, quoteNumber, total, link, logoUrl, cur
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
             <tr><td style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;padding:16px 20px;">
               <span style="font-size:13px;color:#6B7280;">Montant total</span><br/>
-              <span style="font-size:22px;font-weight:800;color:#C43A60;">${euros(total, currency)}</span>
+              <span style="font-size:22px;font-weight:800;color:#8A6A12;">${euros(total, currency)}</span>
             </td></tr>
           </table>
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center">
-            <a href="${esc(link)}" style="display:inline-block;background:#C43A60;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 30px;border-radius:10px;">
+            <a href="${esc(link)}" style="display:inline-block;background:#D4AF37;color:#17120A;text-decoration:none;font-weight:700;font-size:15px;padding:14px 30px;border-radius:10px;">
               Consulter &amp; signer mon devis
             </a>
           </td></tr></table>

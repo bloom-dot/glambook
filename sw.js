@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muabook-v29';
+const CACHE_NAME = 'muabook-v33';
 const OFFLINE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hors connexion — MuaBook</title></head>'
   + '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E0E10;color:#F4F2F5;font-family:system-ui,sans-serif;text-align:center;padding:24px">'
   + '<div><p style="font-weight:800;letter-spacing:.06em;font-size:1.4rem;margin:0 0 12px">MUA<span style="color:#D4AF37">BOOK</span></p>'
@@ -47,6 +47,7 @@ self.addEventListener('fetch', e => {
       url.hostname.includes('pusher') ||
       url.hostname.includes('googleapis.com') ||
       url.hostname.includes('gstatic.com') ||
+      url.hostname.includes('geo.admin.ch') ||
       url.hostname.includes('data.gouv.fr') ||   // recherche d'adresses : toujours en direct, jamais en cache
       url.pathname.startsWith('/api/')) {
     return;

@@ -11,7 +11,7 @@
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="MuaBook"/>
   <meta property="og:title" content="MuaBook — Réservez votre maquilleuse professionnelle"/>
-  <meta property="og:description" content="Trouvez et réservez une maquilleuse professionnelle près de chez vous. Portfolios, avis clients, réservation en ligne sécurisée."/>
+  <meta property="og:description" content="Trouvez et réservez une maquilleuse professionnelle près de chez vous. Portfolios, devis gratuit, créneaux en ligne, sans compte."/>
   <meta property="og:url" content="https://muabook.vercel.app/"/>
   <meta property="og:image" content="https://muabook.vercel.app/img/hero.jpg"/>
   <meta property="og:image:width" content="1376"/>
@@ -21,8 +21,8 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="MuaBook — Réservez votre maquilleuse professionnelle"/>
-  <meta name="twitter:description" content="Portfolios, avis clients, réservation en ligne sécurisée."/>
-  <meta name="twitter:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
+  <meta name="twitter:description" content="Portfolios, devis gratuit, créneaux en ligne, sans compte."/>
+  <meta name="twitter:image" content="https://muabook.vercel.app/img/hero.jpg"/>
 
   <!-- Données structurées -->
   <script type="application/ld+json">
@@ -35,7 +35,7 @@
         "name": "MuaBook",
         "url": "https://muabook.vercel.app/",
         "logo": "https://muabook.vercel.app/icons/icon-512.png",
-        "description": "Plateforme de réservation de maquilleuses professionnelles en France.",
+        "description": "Plateforme de réservation de maquilleuses professionnelles en France et en Suisse romande.",
         "contactPoint": { "@type": "ContactPoint", "email": "contact@muabook.com", "contactType": "customer service", "availableLanguage": "French" }
       },
       {
@@ -251,7 +251,7 @@
     </div>
     <div class="f">
       <label for="search-city">Où</label>
-      <input type="text" id="search-city" placeholder="Ville, code postal" autocomplete="address-level2"/>
+      <input type="text" id="search-city" placeholder="Ville ou région" autocomplete="address-level2"/>
     </div>
     <div class="f">
       <label for="search-date">Quand</label>
@@ -477,11 +477,12 @@ async function loadStats() { /* volontairement vide */ }
 
 async function loadFeatured() {
   // Vue artists_public : jointure profils + photos faite en SQL (fini le N+1)
-  const { data: artists } = await supabase
+  const { data: artists, error } = await supabase
     .from('artists_public')
-    .select('id, slug, display_name, city, review_count, price_from, specialties, photos, created_at')
+    .select('id, slug, display_name, city, review_count, price_from, currency, specialties, photos, created_at')
     .order('review_count',{ascending:false}).order('created_at',{ascending:false}).limit(3);
 
+  if (error) throw error; // panne : on le dit, au lieu d'annoncer « les premiers profils arrivent »
   const grid = document.getElementById('featured-grid');
   if(!artists||artists.length===0){
     grid.innerHTML='<p style="color:var(--gb-ink-3);grid-column:1/-1;text-align:center;padding:60px 0;">Les premiers profils arrivent. Vous êtes maquilleuse ? <a href="/auth/register.html?role=artist" style="color:var(--gb-champagne);">Créez le vôtre</a>.</p>';
@@ -492,7 +493,7 @@ async function loadFeatured() {
   grid.innerHTML = artists.slice(0, 3).map(a => {
     const name = esc(a.display_name||'Maquilleuse');
     const coverUrl = safeUrl((a.photos||[])[0]?.url)||'';
-    const price = parseInt(a.price_from) || 0;
+    const price = parseFloat(a.price_from) || 0;
     const specs = (a.specialties||[]).slice(0,2).map(s => esc(specialtyLabel(s)).toLowerCase()).join(', ');
     const href = a.slug ? `/artiste/${encodeURIComponent(a.slug)}` : `/artist.html?id=${encodeURIComponent(a.id)}`;
     return `<a href="${href}" class="artist-card" aria-label="Voir le profil de ${name}">

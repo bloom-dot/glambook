@@ -61,6 +61,13 @@ $('forgot-form').addEventListener('submit', async (e) => {
     btn.disabled = false; btn.textContent = 'Recevoir le lien';
     return;
   }
+  // Service injoignable : on le dit, plutôt que d'annoncer un e-mail qui ne partira pas
+  if (error && (!error.status || error.status >= 500)) {
+    $('error-msg').textContent = 'L’envoi est impossible pour le moment. Réessayez dans quelques minutes.';
+    $('error-msg').classList.add('show');
+    btn.disabled = false; btn.textContent = 'Recevoir le lien';
+    return;
+  }
   if (error) console.warn('reset', error.message);
 
   // Même message que l'adresse existe ou non : on ne révèle pas qui a un compte.

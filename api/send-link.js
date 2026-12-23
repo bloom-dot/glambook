@@ -4,6 +4,7 @@
 //                   contenant son lien personnel, et prévient la maquilleuse. Une seule fois par
 //                   jeton (link_sent_at), pour qu'on ne puisse pas s'en servir pour bombarder une boîte.
 // POST { cancelled } → (jeton) la cliente vient d'annuler : la maquilleuse est prévenue, une fois.
+// POST { signed } → (jeton du devis) la cliente vient de signer : la maquilleuse est prévenue, une fois.
 // POST { email }  → « Retrouver mon rendez-vous » : renvoie à cette adresse les liens de ses
 //                   demandes et rendez-vous en cours. Réponse identique que l'adresse soit connue
 //                   ou non (rien à deviner), 3 envois par heure et par adresse au maximum.
@@ -42,9 +43,47 @@ module.exports = async function handler(req, res) {
     await fetch(`${url}/rest/v1/api_usage`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ endpoint: tag }) });
     return true;
   }
-  const { token, email, cancelled } = req.body || {};
+  const { token, email, cancelled, signed } = req.body || {};
 
   try {
+    // ── Devis signé : prévenir la maquilleuse, et donner à la cliente le lien de son exemplaire ──
+    if (signed) {
+      if (!/^[0-9a-f]{32}$/.test(signed)) return res.status(400).json({ error: 'Lien invalide' });
+      const [q] = await get(`quotes?share_token=eq.${signed}&select=id,artist_id,status,signed_at,signed_name,quote_number,client_name,client_email,mua_name,event_date,total_cents,currency`);
+      // Le statut fait foi, et seulement juste après la signature
+      if (!q || q.status !== 'signed' || Date.now() - new Date(q.signed_at).getTime() > 30 * 60e3) return res.status(200).json({ ok: true, emailed: false });
+      const tag = `signe:${q.id}`;
+      const seen = await get(`api_usage?endpoint=eq.${encodeURIComponent(tag)}&select=id&limit=1`);
+      if (seen.length) return res.status(200).json({ ok: true, emailed: false, already: true });
+      await fetch(`${url}/rest/v1/api_usage`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ endpoint: tag }) });
+      const [artist] = await get(`artists?id=eq.${q.artist_id}&select=user_id`);
+      const who = q.signed_name || q.client_name || 'Votre cliente';
+      const when = q.event_date ? dateFr(q.event_date, true) : '';
+      const total = euros(q.total_cents, q.currency);
+      if (pushEnabled()) await pushToUser(artist?.user_id, { title: 'Devis signé', body: `${who} · ${total}${when ? ' · ' + when : ''}`, url: '/dashboard/artist.html#devis', tag: 'signe-' + q.id });
+      if (!emailOn) return res.status(200).json({ ok: true, emailed: false });
+      const ar = artist?.user_id ? await fetch(`${url}/auth/v1/admin/users/${artist.user_id}`, { headers: H }) : null;
+      const to = ar?.ok ? (await ar.json())?.email : null;
+      let sent = false;
+      if (to && !/\.invalid$/i.test(to)) sent = await send({
+        to, reply_to: q.client_email || undefined,
+        subject: `Devis signé — ${who}`,
+        html: layout(`
+          <p style="margin:0 0 14px;">Bonjour,</p>
+          <p style="margin:0 0 18px;line-height:1.6;color:#4B4651;"><b>${esc(who)}</b> vient de signer votre devis ${esc(q.quote_number || '')} d’un montant de <b>${esc(total)}</b>${when ? ` pour le <b>${esc(when)}</b>` : ''}. Le PDF signé vous attend dans vos devis.</p>
+          ${button(`${SITE}/dashboard/artist.html#devis`, 'Voir le devis signé')}`),
+      }).catch(() => false);
+      if (q.client_email && !/\.invalid$/i.test(q.client_email)) await send({
+        to: q.client_email, reply_to: to || undefined,
+        subject: `Votre devis signé — ${q.mua_name || 'MuaBook'}`,
+        html: layout(`
+          <p style="margin:0 0 14px;">Bonjour ${esc(String(q.client_name || '').split(' ')[0])},</p>
+          <p style="margin:0 0 18px;line-height:1.6;color:#4B4651;">Votre devis ${esc(q.quote_number || '')} avec <b>${esc(q.mua_name || 'votre maquilleuse')}</b> est signé (${esc(total)})${when ? `, pour le <b>${esc(when)}</b>` : ''}. Vous pouvez le relire et télécharger votre exemplaire à tout moment.</p>
+          ${button(`${SITE}/signature.html?t=${encodeURIComponent(signed)}`, 'Mon devis signé')}`),
+      }).catch(() => false);
+      return res.status(200).json({ ok: true, emailed: !!sent });
+    }
+
     // ── 0. Annulation par la cliente : prévenir la maquilleuse ──
     if (cancelled) {
       if (!TOKEN_RE.test(cancelled)) return res.status(400).json({ error: 'Lien invalide' });

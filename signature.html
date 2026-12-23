@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex, nofollow"/>
   <meta name="referrer" content="no-referrer"/>
   <title>Signer votre devis — MuaBook</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -62,6 +64,7 @@
     .name-field input { width:100%; font-family:inherit; font-size:.95rem; padding:11px 13px; border:1.5px solid var(--bord); border-radius:var(--radius-sm); background:var(--gb-surface); color:var(--gb-ink); }
     .name-field input:focus { outline:none; border-color:var(--rose); }
     .sig-actions { display:flex; gap:10px; margin-top:14px; }
+    @media(max-width:480px){ .sig-actions { flex-direction:column-reverse; } .sig-actions .btn { width:100%; flex:none; min-height:48px; } }
     .sig-actions .btn { flex:1; }
     .accord { font-size:.78rem; color:var(--gris); text-align:center; margin-top:12px; }
 
@@ -160,6 +163,7 @@
     import { getQuoteByToken, signQuoteByToken } from '/js/devis/store.js';
     import { SignaturePad } from '/js/devis/signature-pad.js';
     import { showToast, esc } from '/js/utils.js';
+    import { notifySigned } from '/js/rdv.js';
 
     const $ = (id) => document.getElementById(id);
     const token = new URLSearchParams(location.search).get('t');
@@ -187,7 +191,7 @@
       $('muaName').textContent = quote.mua.name;
       $('muaAddr').textContent = quote.mua.address || '';
       $('muaContact').textContent = [quote.mua.email, quote.mua.phone].filter(Boolean).join(' · ');
-      $('muaSiret').textContent = quote.mua.siret ? 'SIRET : ' + quote.mua.siret : '';
+      $('muaSiret').textContent = quote.mua.siret ? (quote.currency === 'CHF' ? 'IDE : ' : 'SIRET : ') + quote.mua.siret : '';
       $('cliName').textContent = quote.client.name;
       $('cliContact').textContent = [quote.client.email, quote.client.phone].filter(Boolean).join(' · ');
 
@@ -252,6 +256,8 @@
     async function doSign() {
       if (!pad || pad.isEmpty()) { showToast('Merci de signer avant de valider.', 'error'); return; }
       const name = $('signerName').value.trim();
+      // Sans nom, la signature ne dit pas qui a donné son accord
+      if (!name) { showToast('Indiquez votre nom complet.', 'error'); $('signerName').focus(); return; }
       const btn = $('btnSign');
       btn.disabled = true; btn.textContent = 'Signature en cours…';
       try {
@@ -276,6 +282,7 @@
         pad.destroy();
         renderQuote();
         showToast('Devis signé, merci.');
+        notifySigned(token);
       } catch (e) {
         console.error(e);
         showToast("Erreur réseau, réessayez.", 'error');
@@ -300,6 +307,9 @@
         renderQuote();
       } catch (e) {
         console.error(e);
+        // Panne ou réseau : le lien reste bon, on ne dit pas « introuvable »
+        $('notfound').querySelector('h2').textContent = 'Devis momentanément indisponible';
+        $('notfound').querySelector('p').textContent = 'Votre lien est toujours valable. Vérifiez votre connexion et rechargez la page dans un instant.';
         hide($('loading')); show($('notfound'));
       }
     })();

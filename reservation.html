@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Demande de devis — MuaBook</title>
   <meta name="robots" content="noindex"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -210,6 +212,7 @@
       <button class="btn btn-ghost" id="backB">← Retour</button>
       <button class="btn btn-primary" id="submitReq">Envoyer ma demande</button>
     </div>
+      <p class="legal-note" style="font-size:.78rem;color:var(--gb-ink-3);line-height:1.5;margin:10px 0 0;">En envoyant, vous acceptez les <a href="/legal/cgu.html" target="_blank" style="color:inherit;">CGU</a> et les <a href="/legal/cgv.html" target="_blank" style="color:inherit;">CGV</a>. Vos coordonnées sont transmises à la maquilleuse pour traiter votre demande (<a href="/legal/confidentialite.html" target="_blank" style="color:inherit;">confidentialité</a>).</p>
   </div>
 
 </div>
@@ -282,7 +285,7 @@
       }
       $('svc-list').querySelectorAll('.svc').forEach(el => {
         const cb = el.querySelector('input');
-        el.onclick = (e) => { if (e.target !== cb) cb.checked = !cb.checked; sync(el, cb); };
+        // Le libellé coche déjà la case tout seul : la recocher ici l'annulait (cliquer sur le nom ne faisait rien)
         cb.onchange = () => sync(el, cb);
       });
     } catch (e) { console.error(e); $('svc-list').innerHTML = '<p style="color:var(--gris)">Erreur de chargement.</p>'; }
@@ -431,7 +434,8 @@
     if (detectTimer) { clearInterval(detectTimer); detectTimer = null; }
     if (detectApi) { try { detectApi.close(); } catch (_) {} detectApi = null; }
     stableCount = 0; autoShot = false;
-    const cw = $('camWrap'); cw.classList.remove('cam-on', 'detected', 'no-detect');
+    const cw = $('camWrap'); if (!cw) return; // page « C'est envoyé » : la caméra n'existe plus
+    cw.classList.remove('cam-on', 'detected', 'no-detect');
   }
 
   function setHint(txt) { const el = $('camHintTxt'); if (el) el.textContent = txt; }
@@ -507,7 +511,7 @@
   function stopCam() {
     stopDetection();
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    $('btnCapture').style.display = 'none';
+    if ($('btnCapture')) $('btnCapture').style.display = 'none';
   }
 
   // ── ÉTAPE C : récapitulatif ──

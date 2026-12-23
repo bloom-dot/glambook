@@ -408,3 +408,77 @@ Validé par Fernand. Plus aucun mur d'inscription pour demander un devis ou rés
 - Les deux migrations sont regroupées dans `supabase-a-coller-2026-10-10.sql` (à coller dans le SQL Editor : les outils de Claude n'ont pas pu les appliquer).
 - **Pages par ville** : `maquilleuse/<ville>.html` (Genève, Lausanne, Montreux, Fribourg, Neuchâtel, Sion, Annecy, Annemasse, Thonon, Pays de Gex, Lyon, Chambéry), servies à l'adresse `/maquilleuse/<ville>` (vercel.json) et listées dans le plan du site. Texte, FAQ et données structurées propres à chaque ville ; les fiches en ligne dans un rayon de 35 à 40 km s'affichent (`js/ville.js`). Pour ajouter une ville : script de génération décrit dans ce dossier de travail Claude (`gen_villes.py`), ou copier une page et changer nom, coordonnées et textes.
 - **Page « Pour les pros »** : `pro.html` (lancement, avantages, FAQ). Les liens « Pour les pros » de l'accueil y mènent. Promesses écrites : inscription gratuite, aucune commission (vrai aujourd'hui : la cliente paie la maquilleuse directement). À revoir si un abonnement payant arrive.
+
+## 25. Assistante de l'espace maquilleuse (14 octobre 2026)
+
+Suite du chantier lancé dans un autre chat le 14/10 : tâche quotidienne « Gardien GlamBook » (7 h 59), coordonnées publiques arrondies à ~1 km (`artists_public`), IA gratuite Cloudflare Workers AI (secret Supabase `CF_AI_TOKEN`, compte 43004bace345638f9fb42dc4d3587b63).
+- **Bulle « Besoin d'aide ? »** en bas à droite de `dashboard/artist.html` (module `js/assistant.js`), charte du site, plein écran sur mobile au-dessus de la barre du bas.
+  - **Étage 1 (sans IA, toujours disponible)** : onglet « Ma fiche » = pourcentage de complétion + liste (3 photos, présentation ≥ 60 caractères, tarifs, zone reconnue, réseaux, créneaux si tarifs, fiche en ligne) avec un bouton qui ouvre le bon onglet ; 13 questions fréquentes écrites à la main.
+  - **Étage 2 (IA)** : onglet « Une question » → fonction Supabase `assistant-mua` (déployée, JWT obligatoire, réservée aux comptes maquilleuse, 30 questions / 24 h / compte, 8 derniers messages de 600 caractères au plus, délai de 20 s). Elle envoie à Workers AI (`@cf/mistral/mistral-7b-instruct-v0.1`, modifiable par le secret `CF_AI_MODEL`) une fiche d'instructions sur MuaBook et un résumé de la fiche de la maquilleuse (ses seules données).
+  - **Repli** : quota du jour épuisé, limite personnelle, panne ou refus → la réponse `{ fallback: true }` affiche un message clair et les questions fréquentes les plus proches de la question, sans erreur.
+- Code source de la fonction : `supabase/functions/assistant-mua/index.ts` (copie de ce qui est déployé).
+- À faire par Fernand : supprimer la fonction de test `cf-ai-check` (Supabase → Edge Functions).
+
+## 26. Contrôle légal, SEO et RGPD (14 octobre 2026)
+- Pages légales réécrites : mentions (dont « Fonctionnement de la plateforme » : rémunération, référencement, classement, avis — art. L111-7 Code conso ; signalement de contenu), confidentialité (tableau complet : sans compte, push, assistante IA, compteurs 90 j ; sous-traitants Supabase, Vercel, Resend, Cloudflare, push, API Adresse, geo.admin.ch, jsDelivr ; nLPD suisse et PFPDT), CGU (sans compte, avis vérifiés, IA, signalement), CGV (CHF, rétractation, médiation ; lien vers la plateforme européenne RLL retiré car elle a fermé en juillet 2025).
+- **Encore à compléter par Fernand** (surlignés en jaune sur le site) : identité de l'éditeur (nom, statut, SIRET, adresse, téléphone, directeur de publication) et médiateur de la consommation.
+- Polices auto-hébergées (`/fonts`, licence OFL) : plus d'appel à Google Fonts.
+- Mention « En envoyant, vous acceptez… » sous les formulaires de réservation et de devis sans compte.
+- Purge quotidienne des compteurs techniques (`api_usage`) de plus de 90 jours (dans `api/keepalive.js`). La conservation « 3 ans après la prestation » des demandes et rendez-vous est annoncée mais pas encore automatisée.
+- Fiches `/artiste/<slug>` servies par `api/artiste.js` (10e fonction) : titre, description, image et données structurées déjà présents pour Google et les aperçus Instagram/WhatsApp ; repli sur artist.html en cas d'erreur.
+- Icône d'onglet sur toutes les pages, descriptions des pages légales et de l'inscription, `noindex` sur l'éditeur de devis.
+
+## 27. Contrôle complet du site (22 décembre 2026)
+
+**État trouvé** : base Supabase en pause (plus aucune fiche, connexion ni réservation), relancée le 22/12, données intactes. Cause : la tâche « Gardien GlamBook » est désactivée depuis le 2 novembre et la lecture quotidienne de `api/keepalive` ne suffisait pas. Les sections 25 et 26 (14 octobre) étaient dans le dossier mais **jamais publiées**.
+
+**Corrigé dans le dossier (à publier avec `publier.bat`)** :
+- Demande de devis : cliquer sur le nom d'une prestation la sélectionne (avant : seulement la petite case).
+- Francs suisses : bons montants sur l'accueil, la recherche et l'espace pro. Libellé « IDE » au lieu de « SIRET » sur les devis en CHF.
+- Recherche : ville saisie après « Autour de moi » prise en compte ; tri par prix actif en mode distance ; boutons des pages par ville centrés sur la ville (« Pays de Gex » ne donnait aucun résultat) ; « réservable en ligne » fiable au-delà de 1000 créneaux (`bookableIds` dans `js/utils.js`).
+- Pannes : messages exacts au lieu de « lien introuvable », « fiche plus en ligne » ou « premiers profils bientôt ».
+- Réservation : une journée dont toutes les heures sont passées n'est plus une impasse ; échec d'annulation de l'ancien créneau signalé.
+- Signature : nom obligatoire. Conditions de paiement par défaut : « Règlement le jour de la prestation. » (avant : « Acompte de 30 % » sans montant).
+- Espace pro : confirmation d'un rendez-vous déjà annulé signalée ; position gardée à l'enregistrement du profil ; brouillon de devis rattaché à sa demande ; couleur par défaut « Champagne » conforme à la fiche.
+- Suppression de compte maquilleuse : ses photos sont aussi effacées.
+- Messagerie : liste mise à jour en direct, utilisable au clavier.
+- E-mail de devis : logo lisible (il était noir sur noir).
+- Google : fiches « (démo) » non indexées et absentes du plan du site ; plan du site non mis en cache pendant une panne.
+- `api/keepalive` : plusieurs lectures et une écriture, 4 passages par jour (`vercel.json`). Cache `muabook-v32`.
+
+**En base (données de démo seulement)** : créneaux de Léa et Sofia du 26/12/2026 au 19/02/2027, adresses des photos en muabook.vercel.app, lien Instagram « glambook » retiré.
+
+**Reste à faire** : mentions légales et médiateur, domaine muabook.com + Resend, fiche « BG » en ligne sans photo, fonction de test `cf-ai-check` à supprimer, fermeture des fonctions `admin_*` aux visiteurs (elles vérifient déjà le rôle).
+
+## 28. Hébergement Cloudflare (préparé le 22 décembre 2026)
+
+**Décision de Fernand** : quitter Vercel pour Cloudflare. Le code est prêt et testé en local (moteur Workers), pas encore installé : il faut sa connexion Cloudflare.
+- **Installer** : double-clic sur `installer-cloudflare.bat` (connexion Cloudflare, mise en ligne, clés, vérification). Relançable sans risque.
+- `wrangler.jsonc` : réglages (nom `muabook`, adresse du site `PUBLIC_SITE_URL`, tâche toutes les 6 h). Le jour de l'achat de muabook.com, seule cette adresse change : les balises Google, le plan du site et les e-mails suivent.
+- `cloudflare/build.mjs` fabrique `dist/` (liste fermée de fichiers, donc ni notes, ni SQL, ni clés) ; `cloudflare/worker.mjs` sert le reste et réutilise les fonctions `api/` sans changement. Les en-têtes de sécurité restent définis dans `vercel.json`.
+- `publier.bat` met aussi à jour Cloudflare dès que l'installation a réussi (`cloudflare/actif.txt`).
+- Notifications : nouvelles clés créées par l'installateur (0 abonnement en base au 22/12, rien à perdre). Les clés de `vapid-cles.txt` ne servent plus qu'à Vercel.
+- **Bascule, après validation** : Supabase (Site URL + Redirect URLs), adresse autorisée dans la fonction `assistant-mua`, redirection de muabook.vercel.app vers la nouvelle adresse. Vercel reste en ligne jusque-là.
+
+## 29. Motion design (proposition du 22 décembre 2026, pas encore activée)
+- `css/motion.css` + `js/motion.js` : entrée du titre au pinceau, lumière qui suit la souris, photos en rideau, index vivant, fil d'or des étapes, reflet sur les boutons, « C'est envoyé », passage de la carte à la fiche. Sans bibliothèque ; coupé si l'appareil demande moins d'animations.
+- Testé sur une copie du site (accueil, recherche, fiche, réservation) : aucun parcours cassé.
+- **Activer** : dans le `<head>` de index, artists, artist, reserver et reservation : `<link rel="stylesheet" href="/css/motion.css"/><script src="/js/motion.js"></script>`.
+
+## 30. Essai complet cliente et maquilleuse — 23 décembre 2026
+
+Copie locale de la base (vraies règles RLS, vraies fonctions) + site + API ; comptes, e-mails et temps réel simulés. 99 contrôles sur 99 après correction. Aucune donnée de test créée dans la vraie base.
+
+**BLOQUANT EN PRODUCTION, À CORRIGER DANS SUPABASE** : le rôle `service_role` (clé serveur) n'a ni SELECT, ni INSERT, ni UPDATE, ni DELETE sur les 16 tables et 3 vues de `public`. `/api/keepalive` répond 502 en ligne pour cette raison. Conséquence : e-mails de rendez-vous, de devis et notifications ne partent pas. Correctif : `supabase-droits-serveur-2026-12-23.sql` (testé sur la copie, PAS encore appliqué).
+
+Corrigé dans le dossier (à publier) :
+- Aperçu du devis illisible (texte clair sur fond blanc) ; reste de rose remplacé par l'or (aperçu, PDF, signature, e-mail) ; « Émis le » = date de création du devis, plus la date du jour.
+- Signature d'un devis : la maquilleuse est prévenue (e-mail + notification), la cliente reçoit le lien de son exemplaire (`/api/send-link` { signed }).
+- Demande refusée : la cliente est prévenue (`/api/notify-booking` { requestId }).
+- Agenda : à venir d'abord, historique ensuite ; un rendez-vous confirmé peut être annulé.
+- Tarifs : bouton « Modifier » (une prestation réservée ne peut pas être supprimée).
+- Envoi rapide d'un devis : SIRET, adresse et logo repris du dernier devis ; au premier devis, passage par l'éditeur. Nom de scène repris.
+- Changement de créneau : nom et téléphone repris. Prix d'appel exact (49,50 et non 50).
+- Téléphone : « Envoyer à la cliente » et « Valider et signer » lisibles, messages au-dessus de la barre « Réserver », bouton d'aide masqué quand le menu « Plus » est ouvert.
+
+Sauvegardes : l'offre gratuite de Supabase n'en fait pas. Copie du 23/12/2026 dans `sauvegardes/2026-12-23/` (structure.sql + donnees.json, restauration testée ; mots de passe non inclus). Dossier exclu de git, Vercel et Cloudflare.

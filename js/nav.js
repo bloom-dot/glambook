@@ -10,7 +10,7 @@ export async function initNav() {
 
   let role = null;
   try { role = (await getProfile(user.id))?.role || null; } catch (_) {}
-  const space = role === 'artist' ? '/dashboard/artist.html' : '/mes-devis.html';
+  const space = role === 'artist' ? '/dashboard/artist.html' : role === 'admin' ? '/dashboard/admin.html' : '/mes-devis.html';
 
   if (slot) {
     slot.innerHTML =

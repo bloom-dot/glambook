@@ -21,11 +21,11 @@ try {
   const modes = await bookingModes(supabase, near);
   document.getElementById('v-count').textContent = near.length
     ? `${near.length} maquilleuse${near.length > 1 ? 's' : ''} à moins de ${R} km`
-    : `Bientôt des maquilleuses à ${city}`;
+    : `Bientôt des maquilleuses ${/^Pays /.test(city) ? 'dans le' : 'à'} ${city}`;
   box.innerHTML = near.length ? near.map(a => {
     const name = esc(a.display_name || 'Maquilleuse');
     const cover = safeUrl((a.photos || [])[0]?.url);
-    const price = parseInt(a.price_from) || 0;
+    const price = parseFloat(a.price_from) || 0;
     const specs = (a.specialties || []).slice(0, 2).map(s => esc(specialtyLabel(s)).toLowerCase()).join(', ');
     const d = a._d < 1 ? 'sur place' : `à ${a._d < 10 ? a._d.toFixed(1).replace('.', ',') : Math.round(a._d)} km`;
     return `<a class="artist-card" href="${a.slug ? '/artiste/' + encodeURIComponent(a.slug) : '/artist.html?id=' + encodeURIComponent(a.id)}" aria-label="Voir le profil de ${name}">
@@ -35,10 +35,10 @@ try {
         <div class="artist-city">${esc(a.city || '')} · ${d}${specs ? ' — ' + specs : ''}</div>
         <div class="card-tags">${modeTag(modes.get(a.id))}</div>
       </div></a>`;
-  }).join('') : `<div class="v-empty"><p>Aucune maquilleuse n’a encore de fiche en ligne autour de ${esc(city)}.</p>
+  }).join('') : `<div class="v-empty"><p>Aucune maquilleuse n’a encore de fiche en ligne autour ${/^Pays /.test(city) ? 'du' : 'de'} ${esc(city)}.</p>
       <a class="btn btn-primary" href="/artists.html">Voir toutes les maquilleuses</a>
       <a class="btn btn-ghost" href="/pro.html">Vous êtes maquilleuse ici ? Rejoignez MuaBook</a></div>`;
 } catch (e) {
   console.error(e);
-  box.innerHTML = `<div class="v-empty"><p>La liste ne peut pas s’afficher pour le moment.</p><a class="btn btn-primary" href="/artists.html?city=${encodeURIComponent(city)}">Chercher à ${esc(city)}</a></div>`;
+  box.innerHTML = `<div class="v-empty"><p>La liste ne peut pas s’afficher pour le moment.</p><a class="btn btn-primary" href="/artists.html?city=${encodeURIComponent(city)}&lat=${lat}&lng=${lng}&radius=50">Voir la recherche</a></div>`;
 }

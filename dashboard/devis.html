@@ -4,6 +4,9 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Nouveau devis — MuaBook</title>
+  <meta name="robots" content="noindex"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -55,7 +58,7 @@
     .exempt-note { font-size:.72rem; font-style:italic; color:var(--gris); text-align:right; }
 
     .actions { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
-    @media(max-width:640px){ .actions .btn { flex:1; } }
+    @media(max-width:640px){ .actions { width:100%; } .actions .btn { flex:1; } .actions #btnSend { flex:1 0 100%; order:-1; min-height:48px; } }
 
     /* Modal lien */
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:200; padding:18px; }
@@ -100,7 +103,7 @@
       <h2>Vos informations (prestataire)</h2>
       <div class="grid2">
         <div class="field"><label for="mua_name">Nom / Nom commercial</label><input id="mua_name" placeholder="Ex. Studio Léa Makeup"/></div>
-        <div class="field"><label for="mua_siret">SIRET</label><input id="mua_siret" placeholder="123 456 789 00012"/></div>
+        <div class="field"><label for="mua_siret" id="lbl_siret">SIRET</label><input id="mua_siret" placeholder="123 456 789 00012"/></div>
         <div class="field"><label for="mua_email">Email</label><input id="mua_email" type="email"/></div>
         <div class="field"><label for="mua_phone">Téléphone</label><input id="mua_phone" type="tel"/></div>
         <div class="field" style="grid-column:1/-1"><label for="mua_address">Adresse</label><input id="mua_address"/></div>
@@ -149,8 +152,8 @@
         <div class="field">
           <label for="vat_mode">Régime TVA</label>
           <select id="vat_mode">
-            <option value="exempt">Franchise en base (auto-entrepreneur) — TVA non applicable</option>
-            <option value="taxed">Assujetti à la TVA</option>
+            <option value="exempt">Sans TVA (franchise en base)</option>
+            <option value="taxed">Avec TVA</option>
           </select>
         </div>
         <div class="field" id="vatRateField" style="display:none"><label for="vat_rate">Taux de TVA (%)</label><input id="vat_rate" type="number" min="0" step="0.1" value="20"/></div>
@@ -188,7 +191,7 @@
     import { fromRow as requestFromRow, requestToQuote } from '/js/booking/store.js';
 
     // Devis préparé en réponse à une demande : /dashboard/devis.html?request=<id>
-    const requestId = new URLSearchParams(location.search).get('request');
+    let requestId = new URLSearchParams(location.search).get('request');
     let reqStatus = null;
     import { showToast, esc } from '/js/utils.js';
     import { mountShell } from '/js/shell.js';
@@ -307,7 +310,12 @@
     }
 
     $('btnSave').onclick = async () => {
-      try { await persist(); showToast('Devis enregistré.'); }
+      try {
+        await persist();
+        // Le brouillon reste rattaché à la demande : sinon, repris plus tard, la demande restait « à chiffrer »
+        if (requestId) await supabase.from('booking_requests').update({ quote_id: quote.id }).eq('id', requestId).eq('status', 'pending');
+        showToast('Devis enregistré.');
+      }
       catch (e) { console.error(e); showToast(e.message || "Erreur d'enregistrement.", 'error'); }
     };
 
@@ -414,25 +422,31 @@
     (async () => {
       if (!(await getCurrentUser())) { location.href = '/auth/login.html?redirect=' + encodeURIComponent(location.pathname + location.search); return; }
       const editId = new URLSearchParams(location.search).get('id');
+      let stageName = ''; // nom de scène : celui que la cliente connaît
       // Devise : celle de la maquilleuse pour un nouveau devis, celle du devis sinon (« * » : sans erreur avant la migration)
       try {
         const u = await getCurrentUser();
         const { data: me } = await supabase.from('artists').select('*').eq('user_id', u.id).maybeSingle();
         setCurrency(me?.currency);
+        stageName = me?.display_name || '';
       } catch (_) {}
       const paintCur = () => document.querySelectorAll('.cur').forEach(el => { el.textContent = currentCurrency() === 'CHF' ? 'CHF' : '€'; });
-      paintCur();
+      const paintId = () => { const ch = currentCurrency() === 'CHF'; $('lbl_siret').textContent = ch ? 'Numéro IDE (facultatif)' : 'SIRET'; $('mua_siret').placeholder = ch ? 'CHE-123.456.789' : '123 456 789 00012'; };
+      paintCur(); paintId();
 
       if (editId) {
         try {
           const loaded = await getQuote(editId);
           if (loaded) {
             quote = loaded;
-            setCurrency(quote.currency); paintCur();
+            setCurrency(quote.currency); paintCur(); paintId();
             document.querySelector('.top h1').textContent = 'Modifier le devis';
             $('quoteNo').textContent = `${quote.quoteNumber} · ${STATUS_LABEL[quote.status] || 'Brouillon'}`;
             fillForm(quote);
             if (quote.status === 'signed') setReadOnly();
+            // Devis préparé pour une demande : on retrouve laquelle, pour la passer à « devis envoyé » à l'envoi
+            const { data: rq } = await supabase.from('booking_requests').select('id,status').eq('quote_id', quote.id).maybeSingle();
+            if (rq) { requestId = rq.id; reqStatus = rq.status; }
             return;
           }
           showToast('Devis introuvable.', 'error');
@@ -444,6 +458,8 @@
         try {
           const { data: row, error } = await supabase.from('booking_requests').select('id,artist_id,client_id,client_name,client_email,client_phone,event_address,event_date,services_snapshot,travel_distance_km,diagnostic,note,status,quote_id,created_at').eq('id', requestId).maybeSingle();
           if (error || !row) throw error || new Error('introuvable');
+          // Un brouillon existe déjà pour cette demande : on le reprend au lieu d'en créer un second
+          if (row.status === 'pending' && row.quote_id) { location.replace('/dashboard/devis.html?id=' + encodeURIComponent(row.quote_id)); return; }
           const req = requestFromRow(row);
           const number = quote.quoteNumber;
           quote = requestToQuote(req, {}, {});
@@ -468,7 +484,7 @@
         if (user) {
           if (!quote.mua.email) { quote.mua.email = user.email || ''; $('mua_email').value = quote.mua.email; }
           const prof = await getProfile(user.id);
-          if (prof?.full_name && !quote.mua.name) { quote.mua.name = prof.full_name; $('mua_name').value = prof.full_name; }
+          if (!quote.mua.name) quote.mua.name = stageName || prof?.full_name || '';
           if (prof?.phone && !quote.mua.phone) { quote.mua.phone = prof.phone; $('mua_phone').value = prof.phone; }
         }
       } catch (_) {}

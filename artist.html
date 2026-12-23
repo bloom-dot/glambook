@@ -12,6 +12,8 @@
   <meta property="og:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
   <meta name="twitter:card" content="summary"/>
   <link rel="preconnect" href="https://lcrrdwlnxmneqfzqediu.supabase.co"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -297,9 +299,9 @@ async function load() {
 
   // Canonical + OG dynamiques
   const pageUrl = a.slug ? `https://muabook.vercel.app/artiste/${encodeURIComponent(a.slug)}` : location.href;
-  const canonical = document.createElement('link');
-  canonical.rel = 'canonical'; canonical.href = pageUrl;
-  document.head.appendChild(canonical);
+  // La page arrive déjà avec ses balises quand elle est servie par /api/artiste : on met à jour sans doublon
+  const canonical = document.querySelector('link[rel="canonical"]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'canonical' }));
+  canonical.href = pageUrl;
   document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
   const firstPhoto = (a.photos || [])[0]?.url;
   if (firstPhoto) document.querySelector('meta[property="og:image"]')?.setAttribute('content', firstPhoto);
@@ -312,16 +314,18 @@ async function load() {
     url: pageUrl,
     description: a.bio || 'Maquilleuse professionnelle',
     image: firstPhoto || undefined,
-    address: a.city ? { '@type': 'PostalAddress', addressLocality: a.city, addressCountry: 'FR' } : undefined,
+    address: a.city ? { '@type': 'PostalAddress', addressLocality: a.city, addressCountry: a.currency === 'CHF' ? 'CH' : 'FR' } : undefined,
     priceRange: a.price_from ? `À partir de ${a.price_from} ${curOf(a)}` : undefined
   };
   if (a.review_count > 0) {
     ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Number(a.rating_avg), reviewCount: a.review_count, bestRating: 5 };
   }
+  if (!document.getElementById('ld-artist')) {
   const ldScript = document.createElement('script');
   ldScript.type = 'application/ld+json';
   ldScript.textContent = JSON.stringify(ld);
   document.head.appendChild(ldScript);
+  }
 
   // Couverture : la photo choisie, sinon la première du portfolio, sinon le dégradé de la palette
   const coverEl = $id('cover-img');

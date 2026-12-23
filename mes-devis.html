@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Mon espace — MuaBook</title>
   <meta name="robots" content="noindex"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -349,7 +351,8 @@
       const { data, error } = await supabase.from('bookings')
         .select('id,date,time_slot,status,reviewed,artist_id,address,access_token, artists(*), services(name,price_cents)')
         .eq('client_id', user.id).order('date', { ascending: true });
-      if (error || !data || !data.length) { tally('bookings', 0); return; }
+      if (error) { console.error(error); $('bookings').innerHTML = '<div class="none">Vos rendez-vous ne peuvent pas être affichés pour le moment.</div>'; $('sec-bookings').hidden = false; counts.bookings = -1; $('t-bookings').textContent = '–'; return; }
+      if (!data || !data.length) { tally('bookings', 0); return; }
       const today = localISODate();
       const up = data.filter(b => b.date >= today && ['pending', 'confirmed'].includes(b.status));
       const past = data.filter(b => !up.includes(b)).reverse();

@@ -6,6 +6,8 @@
   <title>Mon rendez-vous — MuaBook</title>
   <meta name="robots" content="noindex"/>
   <meta name="referrer" content="no-referrer"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -66,7 +68,8 @@ let user = null; try { user = await getCurrentUser(); } catch (_) {}
 if (!/^[0-9a-f]{64}$/.test(token)) { renderFind(); }
 else {
   const { data, error } = await supabase.rpc('get_by_token', { p_token: token });
-  if (error || !data) { renderFind('Ce lien ne correspond à aucun rendez-vous. Il a peut-être été mal copié.'); }
+  if (error) { main.innerHTML = `<div class="state-msg"><h2>Service momentanément indisponible</h2><p>Votre lien est toujours valable : réessayez dans un instant.</p><a class="btn btn-primary" href="">Réessayer</a></div>`; main.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); location.reload(); }); }
+  else if (!data) { renderFind('Ce lien ne correspond à aucun rendez-vous. Il a peut-être été mal copié.'); }
   else render(data);
 }
 
@@ -179,7 +182,9 @@ async function renderFind(msg) {
     const mail = document.getElementById('fmail').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) { document.getElementById('fmsg').textContent = 'Vérifiez l’adresse.'; return; }
     e.target.querySelector('button').disabled = true;
-    try { await fetch('/api/send-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail }) }); } catch (_) {}
+    let ok = false;
+    try { ok = (await fetch('/api/send-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail }) })).ok; } catch (_) {}
+    if (!ok) { e.target.querySelector('button').disabled = false; document.getElementById('fmsg').textContent = 'L’envoi n’a pas abouti. Réessayez dans un instant.'; return; }
     document.getElementById('fmsg').textContent = 'Si des rendez-vous sont liés à cette adresse, vous allez recevoir un e-mail dans quelques minutes.';
   });
 }

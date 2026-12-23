@@ -155,6 +155,7 @@ export function requestToQuote(req, mua = {}, opts = {}) {
  */
 export async function validateRequestToQuote(req, mua, opts) {
   const quote = requestToQuote(req, mua, opts);
+  if (mua?.logoUrl) quote.mua.logoUrl = mua.logoUrl;
   const saved = await saveQuote(quote);           // status 'draft', RLS: artiste propriétaire
   let emailed = false, link = '';
   try {

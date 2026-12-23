@@ -13,7 +13,12 @@ echo.
 git add -A
 git commit -m "%MSG%"
 git push
+if exist "cloudflare\actif.txt" (
+  echo.
+  echo === Mise en ligne sur Cloudflare ===
+  call npx --yes wrangler@4 deploy
+)
 echo.
-echo === Termine. Vercel redeploie dans environ 1 minute. ===
+echo === Termine. Le site est a jour dans environ 1 minute. ===
 echo.
 pause

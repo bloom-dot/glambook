@@ -12,3 +12,10 @@ generate-icons.js
 icons/generate-icons.html
 .fuse_hidden*
 vapid-cles.txt
+supabase
+cloudflare
+dist
+wrangler.jsonc
+
+# Sauvegardes de la base : contiennent des adresses e-mail, jamais publiées
+sauvegardes/

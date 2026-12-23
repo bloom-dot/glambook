@@ -1,0 +1,80 @@
+/* MuaBook — motion design « lumière de loge ».
+   Rien ne bouge sans la classe .mo sur <html> (posée par js/motion.js), et jamais si la personne
+   a demandé moins d'animations sur son appareil. Uniquement transform, opacity et clip-path : fluide sur téléphone. */
+:root { --mo-out: cubic-bezier(.16,1,.3,1); --mo-soft: cubic-bezier(.65,0,.35,1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1 · Entrée : la photo se pose, le titre monte, le mot doré se maquille */
+  .mo .hero > img { animation: mo-pose 9s var(--mo-out) both; transform-origin: 62% 35%; }
+  .mo .hero .eyebrow, .mo .hero-sub { animation: mo-monte .9s var(--mo-out) both; }
+  .mo .hero .eyebrow { animation-delay: .1s; } .mo .hero-sub { animation-delay: .95s; }
+  .mo .mo-l { display: block; clip-path: inset(-.12em -.3em -.16em -.1em); }
+  .mo .mo-l > span { display: inline-block; animation: mo-ligne 1.1s var(--mo-out) both; animation-delay: calc(.15s + var(--i) * .13s); }
+  .mo .hero h1 em { position: relative; display: inline-block; animation: mo-pinceau 1.1s var(--mo-soft) .75s both; }
+  .mo-trait { position: absolute; left: -2%; bottom: -.08em; width: 104%; height: .22em; overflow: visible; pointer-events: none; }
+  .mo-trait path { fill: none; stroke: var(--gb-gold); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: mo-trace 1s var(--mo-soft) 1.45s forwards; }
+
+  /* 2 · Lumière chaude qui suit le doigt ou la souris sur la photo */
+  .mo-lum { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .9; overflow: hidden; }
+  .mo-lum i { position: absolute; left: -35vmax; top: -35vmax; width: 70vmax; height: 70vmax; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,214,140,.95), rgba(231,199,102,.35) 45%, transparent); transform: translate3d(var(--x, 62vw), var(--y, 200px), 0); }
+
+  /* 3 · Photos dévoilées comme un rideau, une seule fois */
+  .mo .mo-rideau { clip-path: inset(0 0 100% 0); transform: scale(1.12); transition: clip-path 1.1s var(--mo-out), transform 1.6s var(--mo-out); transition-delay: calc(var(--d, 0) * .09s); }
+  .mo .mo-rideau.vu { clip-path: inset(0 0 0 0); transform: none; }
+  .mo .pick-card, .mo .pro, .mo .artist-card { overflow: hidden; }
+  .mo .pick-card:hover img.vu, .mo .artist-card:hover img.vu { transform: scale(1.05); transition: transform .9s var(--mo-out); }
+
+  /* 4 · Index : le mot choisi s'allume, les autres s'effacent, la photo suit la souris */
+  .mo .index a { transition: opacity .35s; }
+  .mo .index .w { transition: color .3s, transform .6s var(--mo-out); padding-left: 0 !important; }
+  .mo .index a:hover .w, .mo .index a:focus-visible .w, .mo .index a.ici .w { color: var(--gb-champagne); transform: translateX(14px); }
+  .mo .index img { transition: opacity .4s, transform .7s var(--mo-out); }
+  .mo .index a.ici img { transform: scale(1.14); opacity: 1; }
+  @media (hover: hover) and (min-width: 901px) {
+    .mo .index:hover a:not(:hover) { opacity: .32; }
+    .mo .index:hover img { opacity: .15; }
+  }
+  .mo-vue { position: fixed; left: 0; top: 0; z-index: 30; width: 250px; height: 320px; border-radius: 10px; overflow: hidden; pointer-events: none; opacity: 0; scale: .82; transition: opacity .3s, scale .5s var(--mo-out); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+  .mo-vue.on { opacity: 1; scale: 1; }
+  .mo-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
+  .mo-vue img.on { opacity: 1; }
+
+  /* 5 · Fil d'or : il relie les quatre étapes au rythme du défilement */
+  .mo .steps { position: relative; padding-top: 26px; }
+  .mo-fil { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--gb-line); overflow: hidden; }
+  .mo-fil i { display: block; height: 100%; background: linear-gradient(90deg, var(--gb-gold), var(--gb-champagne)); transform-origin: 0 0; transform: scale(var(--p, 0), 1); }
+  .mo .steps > div:not(.mo-fil) { opacity: .28; transform: translateY(10px); transition: opacity .6s, transform .8s var(--mo-out); }
+  .mo .steps > div.passe { opacity: 1; transform: none; }
+  @media (max-width: 600px) {
+    .mo .steps { padding: 0 0 0 24px; }
+    .mo-fil { right: auto; bottom: 0; width: 2px; height: auto; }
+    .mo-fil i { transform: scale(1, var(--p, 0)); }
+  }
+
+  /* 6 · Reflet sur les boutons dorés */
+  .mo .btn-primary, .mo .search .go { position: relative; overflow: hidden; }
+  .mo .btn-primary::after, .mo .search .go::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-110%); pointer-events: none; }
+  .mo .btn-primary:hover::after, .mo .search .go:hover::after, .mo .search .go.reflet::after { transform: translateX(110%); transition: transform .8s var(--mo-soft); }
+  .mo .btn-primary:active, .mo .search .go:active { transform: scale(.98); }
+
+  /* 7 · « C'est envoyé » : la coche se dessine, un éclat de poudre dorée */
+  .mo .gb-done .done-ok { position: relative; animation: mo-rond .7s var(--mo-out) both; }
+  .mo .gb-done .done-ok path { stroke-dasharray: 26; stroke-dashoffset: 26; animation: mo-trace0 .55s var(--mo-soft) .35s forwards; }
+  .mo .gb-done h1, .mo .gb-done .done-lead, .mo .gb-done .done-mail, .mo .gb-done .done-next, .mo .gb-done .done-actions { animation: mo-monte .8s var(--mo-out) both; }
+  .mo .gb-done h1 { animation-delay: .5s; } .mo .gb-done .done-lead { animation-delay: .6s; } .mo .gb-done .done-mail { animation-delay: .7s; } .mo .gb-done .done-next { animation-delay: .8s; } .mo .gb-done .done-actions { animation-delay: .9s; }
+  .mo-poudre { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: var(--gb-champagne); pointer-events: none; animation: mo-eclat 1.1s var(--mo-out) .7s both; }
+
+  /* 8 · D'une page à l'autre : fondu court ; la photo d'une carte devient la couverture de la fiche */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+  ::view-transition-group(mo-photo) { animation-duration: .6s; animation-timing-function: var(--mo-out); }
+  ::view-transition-old(mo-photo), ::view-transition-new(mo-photo) { height: 100%; width: 100%; object-fit: cover; }
+}
+@keyframes mo-pose { from { transform: scale(1.12); filter: brightness(.55); } 25% { filter: brightness(1); } to { transform: none; } }
+@keyframes mo-monte { from { opacity: 0; transform: translateY(18px); } }
+@keyframes mo-ligne { from { transform: translateY(112%); } }
+@keyframes mo-pinceau { from { clip-path: inset(-20% 100% -30% -5%); } to { clip-path: inset(-20% -8% -30% -5%); } }
+@keyframes mo-trace { to { stroke-dashoffset: 0; } }
+@keyframes mo-trace0 { to { stroke-dashoffset: 0; } }
+@keyframes mo-rond { from { transform: scale(.4); opacity: 0; } }
+@keyframes mo-eclat { from { transform: none; opacity: 0; } 15% { opacity: 1; } to { transform: translate(var(--tx), var(--ty)) scale(.2); opacity: 0; } }

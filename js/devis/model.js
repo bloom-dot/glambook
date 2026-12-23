@@ -61,7 +61,7 @@ export function emptyQuote() {
     travelDistanceKm: 0,
     travelRateCents: 50,          // 0,50 €/km par défaut
     depositCents: 0,
-    paymentTerms: 'Acompte de 30 % à la réservation, solde le jour de la prestation.',
+    paymentTerms: 'Règlement le jour de la prestation.', // un acompte s'écrit seulement si un montant est demandé
     vatExempt: true,              // auto-entrepreneur par défaut
     vatRate: 20,
     notes: '',

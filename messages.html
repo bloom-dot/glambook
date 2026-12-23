@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Messages — MuaBook</title>
   <meta name="robots" content="noindex"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -107,7 +109,7 @@
 
 <script type="module">
   import { getCurrentUser, getProfile } from '/js/supabase.js';
-  import { startConversation, myConversations, getMessages, sendMessage, markRead, subscribeMessages,
+  import { startConversation, myConversations, getMessages, sendMessage, markRead, subscribeMessages, subscribeMyMessages,
            reportConversation, blockConversation, unblockConversation, looksLikeContactInfo } from '/js/chat/store.js';
   import { showToast, esc, ICON } from '/js/utils.js';
   import { mountShell } from '/js/shell.js';
@@ -148,7 +150,7 @@
       return;
     }
     box.innerHTML = convs.map(c => `
-      <div class="conv ${c.id === activeId ? 'active' : ''}" data-id="${esc(c.id)}">
+      <div class="conv ${c.id === activeId ? 'active' : ''}" role="button" tabindex="0" data-id="${esc(c.id)}">
         <div class="av">${esc(initials(c.other_name))}</div>
         <div class="mid">
           <div class="nm">${esc(c.other_name)}</div>
@@ -159,7 +161,10 @@
           ${Number(c.unread) > 0 ? `<span class="badge-n">${esc(c.unread)}</span>` : ''}
         </div>
       </div>`).join('');
-    box.querySelectorAll('.conv').forEach(el => el.onclick = () => openConversation(el.getAttribute('data-id')));
+    box.querySelectorAll('.conv').forEach(el => {
+      el.onclick = () => openConversation(el.getAttribute('data-id'));
+      el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+    });
   }
 
   async function openConversation(id) {
@@ -279,6 +284,8 @@
   // Init
   (async () => {
     await loadConversations();
+    // Un message reçu dans une autre conversation met la liste à jour sans recharger la page
+    subscribeMyMessages((m) => { if (m.conversation_id !== activeId) loadConversations(); });
     if (artistParam) {
       try {
         const id = await startConversation(artistParam);

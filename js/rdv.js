@@ -8,8 +8,9 @@ export const rdvUrl = (t) => `${location.origin}/rdv.html?t=${encodeURIComponent
 // Les liens restent aussi sur ce téléphone, pour retrouver un rendez-vous sans l'e-mail
 export function rememberLocal(item) {
   try {
+    const old = listLocal().find(x => x.t === item.t) || {};
     const all = listLocal().filter(x => x.t !== item.t);
-    all.unshift({ ...item, at: Date.now() });
+    all.unshift({ ...old, ...item, at: Date.now() });
     localStorage.setItem(KEY, JSON.stringify(all.slice(0, 20)));
   } catch (_) {}
 }
@@ -29,6 +30,10 @@ export async function sendLink(token) {
 }
 
 // Après une annulation par la cliente : la maquilleuse reçoit un e-mail (le serveur vérifie le statut)
+// Devis signé : la maquilleuse est prévenue et la cliente reçoit le lien de son exemplaire (le serveur relit la base)
+export function notifySigned(token) {
+  fetch('/api/send-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ signed: token }), keepalive: true }).catch(() => {});
+}
 export function notifyCancel(token) {
   if (!/^[0-9a-f]{64}$/.test(token || '')) return;
   fetch('/api/send-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancelled: token }), keepalive: true }).catch(() => {});

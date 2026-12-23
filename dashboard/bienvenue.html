@@ -105,6 +105,7 @@
     .live-actions { display: grid; gap: 10px; max-width: 360px; margin: 18px auto 0; }
     /* Barre du bas */
     .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--gb-surface); border-top: 1px solid var(--gb-line); padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
     .bar-in { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
     .bar .btn { height: 54px; }
     .bar #next { font-size: 1.25rem; font-stretch: 75%; font-weight: 800; }
@@ -267,7 +268,7 @@
 
 <script type="module">
 import { supabase, getCurrentUser, esc } from '/js/supabase.js';
-import { ICON, SPECIALTY_LABELS, specialtyLabel, localISODate, safeUrl, showToast, SLOT_HOURS, shrinkImage, suggestCities, geocodeCity } from '/js/utils.js';
+import { ICON, SPECIALTY_LABELS, specialtyLabel, localISODate, safeUrl, showToast, SLOT_HOURS, shrinkImage, suggestCities, geocodeCity, money } from '/js/utils.js';
 import { mountPushCard } from '/js/push.js';
 
 document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
@@ -521,7 +522,7 @@ function renderTarifs() {
   if (st.mode !== 'slots' || $('o-svcs').dataset.ready) return;
   $('o-svcs').dataset.ready = '1';
   const have = new Set(services.map(s => s.name.toLowerCase()));
-  $('o-svcs').innerHTML = services.map(s => `<div class="sv saved"><span class="ck" style="color:var(--gb-champagne)">${ICON.check}</span><span class="n">${esc(s.name)} <small style="color:var(--gb-ink-3);font-weight:400;">· ${s.duration_min} min · déjà enregistrée</small></span><span class="p">${Math.round(s.price_cents / 100)} ${curSym()}</span></div>`).join('')
+  $('o-svcs').innerHTML = services.map(s => `<div class="sv saved"><span class="ck" style="color:var(--gb-champagne)">${ICON.check}</span><span class="n">${esc(s.name)} <small style="color:var(--gb-ink-3);font-weight:400;">· ${s.duration_min} min · déjà enregistrée</small></span><span class="p">${money(s.price_cents, st.cur)}</span></div>`).join('')
     // Ses spécialités d'abord
     + PRESETS.map((p, k) => [p, k]).sort((a, b) => (b[0].on.some(s => st.specs.has(s)) ? 1 : 0) - (a[0].on.some(s => st.specs.has(s)) ? 1 : 0))
       .map(([p, k]) => have.has(p.name.toLowerCase()) ? '' : svcRow(p, k)).join('');
@@ -608,7 +609,7 @@ function checks() {
     { ok: !!(artist.display_name && profile?.city && (artist.specialties || []).length), t: 'Nom, ville et spécialités', go: 'vous' },
     { ok: photos.length >= 3, t: 'Au moins 3 photos', s: photos.length ? `${photos.length} pour l’instant` : 'Aucune pour l’instant', go: 'photos' },
     { ok: (artist.bio || '').trim().length >= 60, t: 'Une présentation', go: 'bio' },
-    { ok: st.mode === 'quote' || services.length > 0, t: st.mode === 'quote' ? 'Sur devis' : 'Vos tarifs', s: st.mode === 'quote' ? 'Les clientes vous envoient une demande' : services.length ? `${services.length} prestation${services.length > 1 ? 's' : ''} · dès ${Math.round(Math.min(...services.map(s => s.price_cents)) / 100)} ${curSym()}` : '', go: 'tarifs' },
+    { ok: st.mode === 'quote' || services.length > 0, t: st.mode === 'quote' ? 'Sur devis' : 'Vos tarifs', s: st.mode === 'quote' ? 'Les clientes vous envoient une demande' : services.length ? `${services.length} prestation${services.length > 1 ? 's' : ''} · dès ${money(Math.min(...services.map(s => s.price_cents)), st.cur)}` : '', go: 'tarifs' },
   ];
 }
 function renderPreview() {
@@ -619,7 +620,7 @@ function renderPreview() {
     ${cover ? `<img class="artist-card-cover" src="${esc(cover)}" alt=""/>` : `<div class="artist-card-cover cover-ph" role="img" aria-label="Pas encore de photo">${ICON.image}</div>`}
     <div class="artist-card-body">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
-        <span class="artist-name">${esc(artist.display_name || '')}</span><span class="artist-price">${slots && artist.price_from ? 'dès ' + Math.round(artist.price_from) + ' ' + curSym() : 'Sur devis'}</span>
+        <span class="artist-name">${esc(artist.display_name || '')}</span><span class="artist-price">${slots && artist.price_from ? 'dès ' + money(artist.price_from * 100, st.cur) : 'Sur devis'}</span>
       </div>
       <div class="artist-city">${esc(profile?.city || '')}${specs ? ' — ' + esc(specs) : ''}</div>
       <div class="card-tags">${slots ? '<span class="mode-tag is-slots">Réservation en ligne</span>' : '<span class="mode-tag">Sur devis</span>'}</div>

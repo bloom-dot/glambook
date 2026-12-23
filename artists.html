@@ -14,6 +14,8 @@
   <meta property="og:image" content="https://muabook.vercel.app/icons/icon-512.png"/>
   <meta name="twitter:card" content="summary"/>
   <link rel="preconnect" href="https://lcrrdwlnxmneqfzqediu.supabase.co"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <link rel="stylesheet" href="/css/main.css"/>
@@ -138,7 +140,7 @@
 
 <script type="module">
 import { supabase, esc, safeUrl, specialtyLabel } from '/js/supabase.js';
-import { showToast, localISODate, ICON, bookingModes, modeTag, fromPrice, geocodeCity as geocodeCityFRCH } from '/js/utils.js';
+import { showToast, localISODate, ICON, bookingModes, bookableIds, modeTag, fromPrice, geocodeCity as geocodeCityFRCH } from '/js/utils.js';
 import { initNav } from '/js/nav.js';
 import { enhanceSelects } from '/js/select.js';
 initNav();
@@ -163,6 +165,7 @@ const pRadius = parseInt(params.get('radius'), 10);
 if (!Number.isNaN(pLat) && !Number.isNaN(pLng)) {
   filters.center = { lat: pLat, lng: pLng };
   filters.near   = true;
+  filters.byMe   = !filters.city;   // avec une ville (pages « Maquilleuse à … »), le centre est la ville, pas ma position
   filters.radius = (!Number.isNaN(pRadius) && pRadius > 0) ? pRadius : 10;
 }
 
@@ -197,7 +200,7 @@ if (filters.service) {
 }
 // Reflète l'état géo transmis par l'accueil
 if (filters.radius) { const fr = document.getElementById('f-radius'); if (fr) fr.value = String(filters.radius); }
-if (filters.near)   { const fn = document.getElementById('f-near');   if (fn) fn.classList.add('active'); }
+if (filters.near && filters.byMe) { const fn = document.getElementById('f-near'); if (fn) fn.classList.add('active'); }
 
 // Events
 const fx = document.getElementById('f-express');
@@ -211,7 +214,12 @@ fx.addEventListener('click', () => {
   reload();
 });
 paintExpress();
-document.getElementById('f-city').addEventListener('input', debounce(() => { filters.city = document.getElementById('f-city').value; reload(); }, 400));
+document.getElementById('f-city').addEventListener('input', debounce(() => {
+  filters.city = document.getElementById('f-city').value;
+  // Une ville saisie remplace « Autour de moi » (avant, elle était ignorée tant que la position restait active)
+  if (filters.near) { filters.near = false; filters.center = null; document.getElementById('f-near').classList.remove('active'); }
+  reload();
+}, 400));
 document.getElementById('f-date').addEventListener('change', () => { filters.date = document.getElementById('f-date').value; reload(); });
 document.getElementById('f-sort').addEventListener('change', () => { filters.sort = document.getElementById('f-sort').value; reload(); });
 document.getElementById('f-radius').addEventListener('change', () => {
@@ -221,11 +229,11 @@ document.getElementById('f-radius').addEventListener('change', () => {
 const NEAR_LABEL = ICON.pin + ' Autour de moi';
 document.getElementById('f-near').addEventListener('click', () => {
   const btn = document.getElementById('f-near');
-  if (filters.near) { filters.near = false; filters.center = null; btn.classList.remove('active'); reload(); return; }
+  if (filters.near && filters.byMe) { filters.near = false; filters.center = null; btn.classList.remove('active'); reload(); return; }
   if (!navigator.geolocation) { showToast('Géolocalisation non disponible sur cet appareil.'); return; }
   btn.textContent = 'Localisation…';
   navigator.geolocation.getCurrentPosition((pos) => {
-    filters.near = true;
+    filters.near = true; filters.byMe = true;
     filters.center = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     if (!filters.radius) { filters.radius = 10; document.getElementById('f-radius').value = '10'; }
     btn.classList.add('active'); btn.innerHTML = NEAR_LABEL;
@@ -265,7 +273,7 @@ async function loadArtists(reset) {
 
   let q = supabase
     .from('artists_public')
-    .select('id, slug, display_name, avatar_url, city, region, rating_avg, review_count, price_from, specialties, created_at, photos, lat, lng', { count: 'exact' });
+    .select('id, slug, display_name, avatar_url, city, region, rating_avg, review_count, price_from, currency, specialties, created_at, photos, lat, lng', { count: 'exact' });
 
   if (geoMode) {
     // Pré-filtre par boîte englobante (rapide côté SQL), rayon exact calculé ensuite
@@ -284,9 +292,7 @@ async function loadArtists(reset) {
   if (filters.service) q = q.contains('specialties', [filters.service]);
   // Réservable en ligne : filtré avant la pagination (tarifs + au moins un créneau libre à venir)
   if (filters.express) {
-    const { data: fr } = await supabase.from('availabilities').select('artist_id')
-      .gte('date', localISODate()).eq('is_available', true).eq('is_booked', false).limit(5000);
-    const ids = [...new Set((fr || []).map(r => r.artist_id))];
+    const ids = [...await bookableIds(supabase).catch((e) => { console.error(e); return []; })];
     q = q.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).gt('price_from', 0);
   }
 
@@ -306,6 +312,12 @@ async function loadArtists(reset) {
     data = data.map(a => ({ ...a, _dist: haversineKm(center, { lat: a.lat, lng: a.lng }) }))
                .filter(a => a._dist <= filters.radius)
                .sort((x, y) => x._dist - y._dist);
+    // Le tri choisi s'applique aussi autour d'un lieu (par défaut : la plus proche d'abord)
+    const px = (a) => parseFloat(a.price_from) || null;
+    const byPrice = (s) => (x, y) => (px(x) == null) - (px(y) == null) || s * ((px(x) || 0) - (px(y) || 0));
+    if (filters.sort === 'price_asc')  data.sort(byPrice(1));
+    if (filters.sort === 'price_desc') data.sort(byPrice(-1));
+    if (filters.sort === 'recent')     data.sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
     count = data.length;
   }
 
@@ -349,14 +361,14 @@ async function loadArtists(reset) {
     document.getElementById('btn-load-more').style.display = 'none';
     document.getElementById('results-meta').textContent = '';
     document.getElementById('header-sub').textContent = geoMode
-      ? (filters.near ? `Aucune maquilleuse à moins de ${filters.radius} km de vous` : `Aucune maquilleuse à moins de ${filters.radius} km de ${filters.city || 'cette ville'}`)
+      ? (filters.near && filters.byMe ? `Aucune maquilleuse à moins de ${filters.radius} km de vous` : `Aucune maquilleuse à moins de ${filters.radius} km de ${filters.city || 'cette ville'}`)
       : (filters.city ? `Maquilleuses à ${filters.city}` : (filters.express ? 'Prix affiché · créneau au choix · réglé sur place' : 'Toutes les maquilleuses'));
     return;
   }
 
   data.forEach(a => {
     const reviews = parseInt(a.review_count) || 0;
-    const price   = parseInt(a.price_from) || 0;
+    const price   = parseFloat(a.price_from) || 0;
     // Pas d'etoiles tant qu'aucune cliente n'a note : cinq etoiles sur zero avis sonne faux
     const noteHtml = `<div class="card-tags">${modeTag(modes.get(a.id))}${reviews
       ? `<span class="card-note" style="margin:0;"><span class="st">★</span> ${String(Number(a.rating_avg || 5).toFixed(1)).replace('.', ',')} · ${reviews} avis</span>`
@@ -399,9 +411,9 @@ async function loadArtists(reset) {
   document.getElementById('btn-load-more').style.display = (!geoMode && page * PAGE_SIZE < count) ? 'inline-flex' : 'none';
 
   const sub = geoMode
-    ? (filters.near ? `Autour de vous · ${filters.radius} km` : `Autour de ${filters.city || 'la ville'} · ${filters.radius} km`)
+    ? (filters.near && filters.byMe ? `Autour de vous · ${filters.radius} km` : `Autour de ${filters.city || 'la ville'} · ${filters.radius} km`)
     : (filters.city ? `Maquilleuses à ${filters.city}` : (filters.express ? 'Prix affiché · créneau au choix · réglé sur place' : 'Toutes les maquilleuses'));
-  document.getElementById('header-sub').textContent = sub + (filters.date ? ` — ${new Date(filters.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : '');
+  document.getElementById('header-sub').textContent = sub.replace(' de Pays ', ' du Pays ') + (filters.date ? ` — ${new Date(filters.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : '');
   document.getElementById('results-meta').textContent = `${count} maquilleuse${count > 1 ? 's' : ''} trouvée${count > 1 ? 's' : ''}`;
   if (filters.city && !geoMode) {
     document.title = `Maquilleuses à ${filters.city} — MuaBook`;

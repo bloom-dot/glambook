@@ -4,6 +4,8 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Mon tableau de bord — MuaBook</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.json"/>
   <meta name="theme-color" content="#0E0E10"/>
   <meta name="robots" content="noindex"/>
@@ -56,6 +58,8 @@
       text-decoration: none; cursor: pointer; transition: color var(--transition);
       background: none; border: none; font-family: inherit; min-width: 56px;
     }
+    .mobile-nav-item > span[data-ico] { display: flex; }
+    body:has(.more-sheet.open) .mua-fab { display: none; }
     .mobile-nav-item .gb-ico { width: 22px; height: 22px; margin-bottom: 1px; }
     .mobile-nav-item.active { color: var(--gb-champagne); }
     .mobile-nav-item .nav-badge { position: absolute; top: 0; right: 6px; margin: 0; }
@@ -295,6 +299,7 @@
     .q-name { font-size: 1.5rem; font-weight: 800; font-stretch: var(--gb-condensed); text-transform: uppercase; line-height: 1; }
     .q-amt { color: var(--gb-champagne); font-weight: 600; white-space: nowrap; }
     .q-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .booking-status { justify-self: start; white-space: nowrap; }
     @media (max-width: 768px) { .qrow { grid-template-columns: minmax(0, 1fr) auto; } .q-act { grid-column: 1 / -1; justify-content: flex-start; } }
     /* Présentation : sections titrées à gauche, champs à droite */
     .pf-sec { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding: 26px 0; border-bottom: 1px solid var(--gb-line); }
@@ -551,10 +556,10 @@
     <!-- ═══ ONGLET PHOTOS ═══ -->
     <div id="tab-photos" style="display:none;">
       <label class="upload-zone" for="photo-input">
-        <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" multiple/>
+        <input type="file" id="photo-input" accept="image/*" multiple/>
         <div style="font-size:1.8rem;line-height:0;margin-bottom:12px;color:var(--gb-ink-2);" data-ico="image"></div>
         <p style="font-weight:700;margin-bottom:4px;">Ajouter des photos</p>
-        <p style="font-size:.8rem;color:var(--gris);">JPG, PNG ou WebP — 5 Mo maximum par photo. La première sert de couverture dans les résultats de recherche.</p>
+        <p style="font-size:.8rem;color:var(--gris);">Toutes tailles : elles sont réduites automatiquement. La première sert de couverture dans les résultats de recherche.</p>
       </label>
       <div class="photos-preview" id="photos-preview"></div>
     </div>
@@ -563,11 +568,11 @@
     <div id="tab-services" style="display:none;">
       <div id="services-list-dash"></div>
       <div class="panel-d" style="margin-top:16px;">
-        <p style="font-weight:800;margin-bottom:4px;">Ajouter une prestation</p>
+        <p style="font-weight:800;margin-bottom:4px;" id="svc-form-t">Ajouter une prestation</p>
         <p style="font-size:.8rem;color:var(--gris);margin-bottom:14px;">Sans prestation tarifée, votre profil affiche « Sur devis » et vos clientes vous décrivent leur besoin.</p>
         <div class="form-row">
           <div class="field"><label for="svc-name">Nom</label><input type="text" id="svc-name" placeholder="Maquillage mariée"/></div>
-          <div class="field"><label for="svc-price">Prix (<span class="cur">€</span>)</label><input type="number" id="svc-price" placeholder="150" min="1" step="1" inputmode="decimal"/></div>
+          <div class="field"><label for="svc-price">Prix (<span class="cur">€</span>)</label><input type="number" id="svc-price" placeholder="150" min="1" step="any" inputmode="decimal"/></div>
         </div>
         <div class="form-row">
           <div class="field"><label for="svc-duration">Durée (min)</label><input type="number" id="svc-duration" value="60" min="15" step="15" inputmode="numeric"/></div>
@@ -581,6 +586,7 @@
         </div>
         <div class="field"><label for="svc-desc">Description</label><textarea id="svc-desc" rows="2" placeholder="Ce qui est inclus..."></textarea></div>
         <button class="btn btn-primary btn-sm" id="btn-add-service">Ajouter</button>
+        <button type="button" class="btn btn-quiet btn-sm" id="btn-cancel-service" hidden>Annuler la modification</button>
       </div>
     </div>
     <!-- ═══ ONGLET MON ESPACE ═══ -->
@@ -593,9 +599,9 @@
         </div>
         <div class="preview-body">
           <div class="preview-name" id="prev-name">Votre nom</div>
-          <div style="font-size:.72rem;color:var(--gris);margin-bottom:4px;">Votre ville</div>
-          <div style="font-size:.7rem;color:var(--gris);">Mariage · Soirée</div>
-          <div class="preview-btn" id="prev-btn">Réserver ce créneau</div>
+          <div style="font-size:.72rem;color:var(--gris);margin-bottom:4px;" id="prev-city">Votre ville</div>
+          <div style="font-size:.7rem;color:var(--gris);" id="prev-specs"></div>
+          <div class="preview-btn" id="prev-btn">Choisir un créneau</div>
         </div>
       </div>
 
@@ -613,7 +619,7 @@
           <input type="file" id="cover-input" accept="image/*"/>
           <div style="font-size:1.5rem;line-height:0;margin-bottom:10px;color:var(--gb-ink-2);" data-ico="camera"></div>
           <p style="font-weight:700;font-size:.85rem;margin-bottom:2px;">Choisir une photo de couverture</p>
-          <p style="font-size:.75rem;color:var(--gris);">JPG, PNG — max 5 Mo</p>
+          <p style="font-size:.75rem;color:var(--gris);">Toutes tailles, réduite automatiquement</p>
         </label>
         <div id="cover-preview-wrap" style="display:none;margin-top:12px;position:relative;">
           <img id="cover-preview-img" src="" style="width:100%;height:120px;object-fit:cover;border-radius:10px;" alt=""/>
@@ -688,11 +694,12 @@
 <script type="module">
 import { supabase, getCurrentUser, esc, specialtyLabel } from '/js/supabase.js';
 import { listMyQuotes, getShareToken, signatureUrl, deleteQuote } from '/js/devis/store.js';
-import { euros } from '/js/devis/model.js';
+import { euros, setCurrency } from '/js/devis/model.js';
 import { listArtistRequests, validateRequestToQuote, declineRequest } from '/js/booking/store.js';
 import { myConversations } from '/js/chat/store.js';
 import { ICON, localISODate, parseLocalDate, safeUrl, SLOT_HOURS, shrinkImage, geocodeCity as geocodeFRCH, money } from '/js/utils.js';
 import { mountPushCard } from '/js/push.js';
+import { mountAssistant } from '/js/assistant.js';
 
 document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICON[el.dataset.ico] || ''; });
 
@@ -747,6 +754,7 @@ async function init() {
   } else {
     artistData = artist;
   }
+  setCurrency(artistData?.currency); // sans cela, demandes et devis s'affichaient en euros pour une maquilleuse suisse
   document.querySelectorAll('.cur').forEach(el => { el.textContent = artistData?.currency === 'CHF' ? 'CHF' : '€'; });
   // Toute nouvelle maquilleuse passe d'abord par la mise en route guidée (une seule fois)
   {
@@ -885,6 +893,18 @@ document.getElementById('btn-delete-account')?.addEventListener('click', async (
   if (!confirm('Supprimer définitivement votre compte et toutes vos données ? Cette action est irréversible.')) return;
   if (!confirm('Dernière confirmation : voulez-vous vraiment tout supprimer ?')) return;
   try {
+    // Les photos sont des fichiers à part : sans cela elles restaient en ligne après la suppression du compte
+    if (artistData?.id) {
+      const store = supabase.storage.from('portfolio');
+      for (let i = 0; i < 20; i++) {
+        const { data: files, error: lsErr } = await store.list(artistData.id, { limit: 100 });
+        if (lsErr) throw lsErr;
+        if (!files?.length) break;
+        const { data: gone, error: rmErr } = await store.remove(files.map(f => `${artistData.id}/${f.name}`));
+        if (rmErr) throw rmErr;
+        if (!gone?.length) break;
+      }
+    }
     const { error } = await supabase.rpc('delete_my_account');
     if (error) throw error;
     await supabase.auth.signOut().catch(()=>{});
@@ -901,17 +921,25 @@ async function loadBookings(filter) {
   let q = supabase.from('bookings').select('id,date,time_slot,status,client_name,client_phone,client_email,address,note,service_id, services(name, price_cents)')
     .eq('artist_id', artistData?.id).order('date', { ascending: false });
   if (filter !== 'all') q = q.eq('status', filter);
-  const { data } = await q;
+  const { data, error } = await q;
   const list = document.getElementById('bookings-list');
+  if (error) { console.error(error); list.innerHTML = '<p style="color:var(--gris);text-align:center;padding:40px;">Vos rendez-vous ne peuvent pas être affichés pour le moment. Rechargez la page.</p>'; return; }
   if (!data || data.length === 0) {
     list.innerHTML = '<p style="color:var(--gris);text-align:center;padding:40px;">Aucune réservation' + (filter === 'all' ? ' pour le moment. Elles arrivent ici quand une cliente réserve un créneau sur votre agenda.' : ' dans cette catégorie.') + '</p>';
     return;
   }
   const statusLabel = {confirmed:'Confirmée',pending:'En attente',cancelled:'Annulée',done:'Terminée'};
-  list.innerHTML = data.map(b => {
+  // À venir d'abord (le plus proche en premier), puis l'historique : passés et annulés
+  const today = localISODate();
+  const isUp = (b) => b.date >= today && b.status !== 'cancelled';
+  const byTime = (x, y) => (x.date + x.time_slot).localeCompare(y.date + y.time_slot);
+  const up = data.filter(isUp).sort(byTime), past = data.filter(b => !isUp(b)).sort(byTime).reverse();
+  const row = (b) => {
     const d = parseLocalDate(b.date);
     const st = ['confirmed','pending','cancelled'].includes(b.status) ? b.status : (b.status === 'done' ? 'confirmed' : 'pending');
-    const actions = st === 'pending'
+    const actions = st === 'confirmed' && isUp(b)
+      ? `<button class="btn btn-quiet btn-sm" data-bid="${esc(b.id)}" onclick="cancelConfirmed(this.dataset.bid)">Annuler</button>`
+      : st === 'pending' && isUp(b)
       ? `<div style="display:flex;gap:6px;flex-shrink:0;">
            <button class="btn btn-primary btn-sm" data-bid="${esc(b.id)}" onclick="confirmBooking(this.dataset.bid)">Confirmer</button>
            <button class="btn btn-ghost btn-sm" data-bid="${esc(b.id)}" onclick="refuseBooking(this.dataset.bid)">Refuser</button>
@@ -924,10 +952,12 @@ async function loadBookings(filter) {
         <div class="booking-meta">${esc(b.services?.name || '–')} · ${esc(b.time_slot)}${b.client_phone ? ` · <a href="tel:${esc(b.client_phone)}" style="color:inherit;">${esc(b.client_phone)}</a>` : ''}</div>
         ${b.address ? `<div class="booking-meta">${esc(b.address)}</div>` : ''}${b.note ? `<div class="booking-meta" style="font-style:italic;">« ${esc(b.note)} »</div>` : ''}
       </div>
-      <span class="booking-status status-${st}">${statusLabel[b.status] || statusLabel[st]}</span>
+      <span class="booking-status status-${st}">${b.date < today && b.status === 'confirmed' ? 'Passée' : b.date < today && b.status === 'pending' ? 'Sans réponse' : statusLabel[b.status] || statusLabel[st]}</span>
       ${actions}
     </div>`;
-  }).join('');
+  };
+  list.innerHTML = (up.length ? `<div class="rule-head"><span class="lbl">À venir</span></div>` + up.map(row).join('') : '')
+    + (past.length ? `<div class="rule-head" style="margin-top:28px;"><span class="lbl">Historique</span></div>` + past.map(row).join('') : '');
 }
 // Un double clic envoyait deux fois la même action (et deux e-mails) : une action à la fois par rendez-vous
 const inFlight = new Set();
@@ -937,9 +967,11 @@ function lockRow(id, on) {
 }
 window.confirmBooking = async function(id) {
   if (inFlight.has(id)) return; lockRow(id, true);
-  const { error } = await supabase.from('bookings').update({ status: 'confirmed' }).eq('id', id).eq('status', 'pending');
+  const { data: done, error } = await supabase.from('bookings').update({ status: 'confirmed' }).eq('id', id).eq('status', 'pending').select('id');
   lockRow(id, false);
   if (error) { showToast('Erreur lors de la confirmation'); return; }
+  // Annulée par la cliente entre-temps : rien n'a été confirmé, on le dit
+  if (!done?.length) { showToast('Cette réservation n’est plus en attente : la cliente l’a peut-être annulée.', 'error'); loadBookings(currentBookingFilter); return; }
   showToast('Réservation confirmée');
   notifyClient(id);
   loadBookings(currentBookingFilter); loadStats();
@@ -951,6 +983,12 @@ async function notifyClient(id) {
     if (session) fetch('/api/notify-booking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ bookingId: id }) }).catch(() => {});
   } catch (_) {}
 }
+async function notifyDeclined(id) {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) fetch('/api/notify-booking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ requestId: id }) }).catch(() => {});
+  } catch (_) {}
+}
 window.refuseBooking = async function(id) {
   if (inFlight.has(id) || !confirm('Refuser cette réservation ? Le créneau sera libéré.')) return;
   lockRow(id, true);
@@ -958,6 +996,17 @@ window.refuseBooking = async function(id) {
   lockRow(id, false);
   if (error) { showToast('Erreur lors du refus'); return; }
   showToast('Réservation refusée, créneau libéré');
+  notifyClient(id);
+  loadBookings(currentBookingFilter); loadStats();
+};
+// Rendez-vous déjà confirmé que la maquilleuse ne peut plus assurer
+window.cancelConfirmed = async function(id) {
+  if (inFlight.has(id) || !confirm('Annuler ce rendez-vous confirmé ? La cliente sera prévenue et le créneau redeviendra libre. S’il n’est plus disponible, retirez-le ensuite dans « Mes disponibilités ».')) return;
+  lockRow(id, true);
+  const { error } = await supabase.rpc('cancel_booking', { p_booking_id: id });
+  lockRow(id, false);
+  if (error) { console.error(error); showToast('Ce rendez-vous n’a pas pu être annulé.', 'error'); return; }
+  showToast('Rendez-vous annulé');
   notifyClient(id);
   loadBookings(currentBookingFilter); loadStats();
 };
@@ -1161,8 +1210,31 @@ document.getElementById('photo-input').addEventListener('change', async (e) => {
 });
 
 // Services
+let _services = [], editingSvc = null;
+// Le même formulaire sert à ajouter et à modifier (une prestation déjà réservée ne peut pas être supprimée, mais son prix peut changer)
+function setSvcForm(s) {
+  editingSvc = s ? s.id : null;
+  document.getElementById('svc-form-t').textContent = s ? 'Modifier « ' + s.name + ' »' : 'Ajouter une prestation';
+  document.getElementById('btn-add-service').textContent = s ? 'Enregistrer' : 'Ajouter';
+  document.getElementById('btn-cancel-service').hidden = !s;
+  document.getElementById('svc-name').value = s?.name || '';
+  document.getElementById('svc-price').value = s ? s.price_cents / 100 : '';
+  document.getElementById('svc-duration').value = s?.duration_min || 60;
+  document.getElementById('svc-desc').value = s?.description || '';
+  const cat = document.getElementById('svc-category');
+  if (s?.category && ![...cat.options].some(o => o.value === s.category)) cat.add(new Option(specialtyLabel(s.category), s.category));
+  if (s?.category) cat.value = s.category;
+}
+window.editService = (id) => {
+  const s = _services.find(x => x.id === id); if (!s) return;
+  setSvcForm(s);
+  document.getElementById('svc-form-t').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  document.getElementById('svc-price').focus({ preventScroll: true });
+};
+document.getElementById('btn-cancel-service').addEventListener('click', () => setSvcForm(null));
 async function loadServices() {
   const { data } = await supabase.from('services').select('*').eq('artist_id',artistData?.id).order('price_cents');
+  _services = data || [];
   const el = document.getElementById('services-list-dash');
   refreshStarter();
   el.innerHTML = (data||[]).map(s=>`
@@ -1174,6 +1246,7 @@ async function loadServices() {
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
         <strong>${money(s.price_cents, artistData?.currency)}</strong>
+        <button class="btn btn-ghost btn-sm" data-sid="${esc(s.id)}" onclick="editService(this.dataset.sid)" aria-label="Modifier ${esc(s.name)}">Modifier</button>
         <button class="btn btn-ghost btn-sm" data-sid="${esc(s.id)}" onclick="deleteService(this.dataset.sid)" aria-label="Supprimer ${esc(s.name)}">${ICON.trash}</button>
       </div>
     </div>`).join('') || '<p style="color:var(--gris);font-size:.85rem;padding:8px 0;">Aucune prestation tarifée : votre profil affiche « Sur devis ».</p>';
@@ -1195,18 +1268,21 @@ document.getElementById('btn-add-service').addEventListener('click', async () =>
   if (!Number.isFinite(price) || price < 100) { showToast('Indiquez un prix d’au moins 1 €.', 'error'); return; }
   const addBtn = document.getElementById('btn-add-service');
   if (addBtn.disabled) return; addBtn.disabled = true;
-  const { error } = await supabase.from('services').insert({ artist_id: artistData?.id, name, price_cents: price, duration_min: duration, category, description: desc || null });
+  const fields = { name, price_cents: price, duration_min: duration, category, description: desc || null };
+  const wasEdit = !!editingSvc;
+  const { error } = wasEdit
+    ? await supabase.from('services').update(fields).eq('id', editingSvc)
+    : await supabase.from('services').insert({ artist_id: artistData?.id, ...fields });
   addBtn.disabled = false;
   if (error) { console.error(error); showToast('La prestation n’a pas pu être enregistrée.', 'error'); return; }
-  ['svc-name','svc-price','svc-desc'].forEach(id => document.getElementById(id).value='');
-  document.getElementById('svc-duration').value = '60';
-  await loadServices(); showToast('Prestation ajoutée');
+  setSvcForm(null);
+  await loadServices(); showToast(wasEdit ? 'Prestation modifiée' : 'Prestation ajoutée');
 });
 window.deleteService = async (id) => {
   if (!confirm('Supprimer cette prestation ?')) return;
   const { error } = await supabase.from('services').delete().eq('id',id);
   // Une prestation déjà réservée ne peut pas être supprimée (elle figure sur des réservations)
-  if (error) { console.error(error); showToast('Suppression impossible : cette prestation figure sur des réservations.', 'error'); return; }
+  if (error) { console.error(error); showToast('Cette prestation figure sur des réservations : elle ne peut pas être supprimée, mais vous pouvez la modifier.', 'error'); return; }
   loadServices();
 };
 
@@ -1215,13 +1291,6 @@ window.deleteService = async (id) => {
 async function geocodeCity(city) {
   if (!city || !city.trim()) return null;
   return geocodeFRCH(city);   // France et Suisse
-  try {
-    const r = await fetch('https://api-adresse.data.gouv.fr/search/?q=' + encodeURIComponent(city.trim()) + '&type=municipality&limit=1');
-    const j = await r.json();
-    const ft = j.features?.[0], c = ft?.geometry?.coordinates;
-    const ctx = (ft?.properties?.context || '').split(',').map(s => s.trim());
-    return c ? { lng: c[0], lat: c[1], region: ctx[2] || ctx[1] || null } : null;
-  } catch (e) { console.warn('Géocodage impossible', e); return null; }
 }
 
 document.getElementById('btn-save-profile').addEventListener('click', async () => {
@@ -1242,7 +1311,9 @@ document.getElementById('btn-save-profile').addEventListener('click', async () =
   btn.disabled = true;
   const specialties = [...document.querySelectorAll('.spec-cb:checked')].map(c=>c.value);
   const city = val('p-city');
-  const coords = await geocodeCity(city);
+  // Même ville et position déjà connue : on la garde (une panne du service d'adresses effaçait la position)
+  const same = city && city === (profileData?.city || '').trim() && profileData?.lat != null;
+  const coords = same ? { lat: profileData.lat, lng: profileData.lng, region: profileData.region } : await geocodeCity(city);
   const r1 = await supabase.from('profiles').update({
     full_name: fullName,
     city,
@@ -1258,12 +1329,13 @@ document.getElementById('btn-save-profile').addEventListener('click', async () =
   }).eq('user_id', user.id);
   btn.disabled = false;
   if (r1.error || r2.error) { console.error(r1.error || r2.error); showToast('Le profil n’a pas pu être enregistré.', 'error'); return; }
-  if (profileData) { profileData.full_name = fullName; profileData.city = city; }
+  if (artistData) { artistData.display_name = val('p-display-name') || fullName; artistData.specialties = specialties; greetName = artistData.display_name.split(' ')[0]; document.getElementById('sb-name').textContent = artistData.display_name; }
+  if (profileData) { profileData.full_name = fullName; profileData.city = city; profileData.lat = coords?.lat ?? null; profileData.lng = coords?.lng ?? null; if (coords?.region) profileData.region = coords.region; }
   // Devise : enregistrée à part (sans bloquer le reste si la base n'a pas encore la colonne)
   const cur = document.getElementById('p-currency').value === 'CHF' ? 'CHF' : 'EUR';
   if (artistData && (artistData.currency || 'EUR') !== cur) {
     const rc = await supabase.from('artists').update({ currency: cur }).eq('id', artistData.id);
-    if (rc.error) console.warn('devise', rc.error); else { artistData.currency = cur; loadServices(); }
+    if (rc.error) console.warn('devise', rc.error); else { artistData.currency = cur; setCurrency(cur); document.querySelectorAll('.cur').forEach(el => { el.textContent = cur === 'CHF' ? 'CHF' : '€'; }); loadServices(); loadStats(); }
   }
   refreshStarter();
   showToast(city && !coords ? 'Profil enregistré. Ville non reconnue : vous n’apparaîtrez pas dans la recherche par distance.' : 'Profil enregistré');
@@ -1303,7 +1375,7 @@ bioEl.addEventListener('input', bioCount);
 
 // ═══ MON ESPACE ═══
 const PALETTES = [
-  { id:'rose',      name:'Rose MuaBook', accent:'#E8547A', cover:'linear-gradient(135deg,#3D0A20,#1A0A12)' },
+  { id:'rose',      name:'Champagne',     accent:'#E7C766', cover:'linear-gradient(135deg,#1F1C16,#0E0E10)' },
   { id:'or_noir',   name:'Noir & or',     accent:'#D4AF37', cover:'linear-gradient(135deg,#0D0D0D,#2a2a2a)' },
   { id:'nude',      name:'Nude',          accent:'#D9A982', cover:'linear-gradient(135deg,#5C3D2E,#C8956C)' },
   { id:'bordeaux',  name:'Bordeaux',      accent:'#D9728A', cover:'linear-gradient(135deg,#8B1A2A,#2D0A0E)' },
@@ -1349,12 +1421,14 @@ function initEspace() {
 
   updateLivePreview();
 
-  // CTA counter
-  document.getElementById('cta-text').addEventListener('input', function() {
-    document.getElementById('cta-counter').textContent = this.value.length + '/40';
-    document.getElementById('prev-btn').textContent = this.value || 'Réserver ce créneau';
-  });
+  paintCta();
 }
+function paintCta() {
+  const v = document.getElementById('cta-text').value;
+  document.getElementById('cta-counter').textContent = v.length + '/40';
+  document.getElementById('prev-btn').textContent = v || 'Choisir un créneau';
+}
+document.getElementById('cta-text').addEventListener('input', paintCta);
 
 window.selectPalette = function(id) {
   const p = PALETTES.find(x => x.id === id);
@@ -1384,8 +1458,12 @@ function updateLivePreview() {
   }
   avatar.style.background = p.accent;
 
-  const name = profileData?.full_name || 'Votre nom';
-  document.getElementById('prev-name').textContent = name.split(' ')[0] + ' ' + (name.split(' ')[1]?.[0] || '') + '.';
+  // Comme sur la fiche : nom de scène, ville et spécialités réels
+  const name = artistData?.display_name || profileData?.full_name || 'Votre nom';
+  document.getElementById('prev-name').textContent = name;
+  document.getElementById('prev-city').textContent = profileData?.city || 'Votre ville';
+  document.getElementById('prev-specs').textContent = (artistData?.specialties || []).map(specialtyLabel).join(' · ');
+  document.getElementById('prev-btn').style.cssText = `background:${p.accent};color:#17120A;`;
   avatar.textContent = name[0] || 'A';
 }
 
@@ -1486,6 +1564,7 @@ function showTab(name) {
 
 // ── Accueil : ce qui demande une action, puis les prochaines prestations ──
 let pushMounted = false;
+mountAssistant({ goTab: (t) => showTab(t) });
 async function loadAccueil() {
   if (!pushMounted) { pushMounted = true; mountPushCard(document.getElementById('push-box'), { who: 'artist' }).catch(() => {}); }
   const todo = document.getElementById('todo-list'), next = document.getElementById('next-list');
@@ -1517,7 +1596,7 @@ async function loadAccueil() {
   // Prochaines prestations : devis signés à venir + créneaux réservés
   const upcoming = [
     ...quotes.filter(q => q.status === 'signed' && q.eventDate && localISODate(new Date(q.eventDate)) >= today)
-      .map(q => ({ d: new Date(q.eventDate), who: q.client.name || 'Cliente', what: q.client.eventAddress || 'Devis ' + (q.quoteNumber || ''), tag: 'Devis signé', amt: euros(q.totalCents) })),
+      .map(q => ({ d: new Date(q.eventDate), who: q.client.name || 'Cliente', what: q.client.eventAddress || 'Devis ' + (q.quoteNumber || ''), tag: 'Devis signé', amt: euros(q.totalCents, q.currency) })),
     ...bks.filter(b => b.status === 'confirmed').map(b => ({ d: new Date(b.date + 'T' + (b.time_slot || '12:00')), who: b.client_name || 'Cliente', what: (b.services?.name || 'Rendez-vous') + (b.address ? ' · ' + b.address : ''), tag: 'Réservé en ligne', amt: '' })),
   ].sort((x, y) => x.d - y.d).slice(0, 4);
   next.innerHTML = upcoming.length ? upcoming.map(u => `<div class="nx">
@@ -1638,7 +1717,7 @@ async function loadDemandes() {
   box.querySelectorAll('button[data-decline]').forEach(btn => {
     btn.onclick = async () => {
       if (!confirm('Refuser cette demande ?')) return;
-      try { await declineRequest(btn.getAttribute('data-decline')); showToast('Demande refusée.'); loadDemandes(); updateNavBadges(); }
+      try { await declineRequest(btn.getAttribute('data-decline')); showToast('Demande refusée.'); notifyDeclined(btn.getAttribute('data-decline')); loadDemandes(); updateNavBadges(); }
       catch (e) { console.error(e); showToast('Action impossible.'); }
     };
   });
@@ -1652,7 +1731,14 @@ async function loadDemandes() {
       const rate = box.querySelector(`input[data-rate="${id}"]`).value;
       btn.disabled = true; btn.textContent = 'Envoi…';
       try {
-        const mua = { name: artistData?.display_name || profileData?.full_name || user.email, email: user.email, phone: profileData?.phone || '' };
+        // SIRET, adresse et logo : repris du dernier devis. Au tout premier devis, on passe par l'éditeur pour les remplir.
+        const last = (await listMyQuotes())[0]?.mua || {};
+        if (!last.siret && artistData?.currency !== 'CHF') {
+          showToast('Premier devis : complétez votre SIRET et votre adresse, ils seront repris ensuite.');
+          setTimeout(() => { location.href = '/dashboard/devis.html?request=' + encodeURIComponent(id); }, 1600);
+          return;
+        }
+        const mua = { name: last.name || artistData?.display_name || profileData?.full_name || user.email, email: last.email || user.email, phone: last.phone || profileData?.phone || '', siret: last.siret || '', address: last.address || '', logoUrl: last.logoUrl || '' };
         const res = await validateRequestToQuote(r, mua, {
           travelDistanceKm: Number(km) || 0,
           travelRateCents: Math.round((Number(rate) || 0) * 100),
@@ -1703,7 +1789,7 @@ async function loadDevis() {
         <div class="q-name">${esc(q.client.name || 'Cliente')}</div>
         <div class="booking-meta">${esc(q.quoteNumber || 'Devis')} · ${ev ? 'événement le ' + esc(ev) : 'créé le ' + esc(date)}</div>
       </div>
-      <span class="q-amt">${esc(euros(q.totalCents))}</span>
+      <span class="q-amt">${esc(euros(q.totalCents, q.currency))}</span>
       <span class="booking-status ${st.cls}">${st.label}</span>
       <div class="q-act">
         ${q.status === 'sent' ? `<button class="btn btn-ghost btn-sm" data-act="link" data-id="${esc(q.id)}">Copier le lien</button>` : ''}

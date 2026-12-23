@@ -64,7 +64,7 @@ export function money(cents, cur = 'EUR') {
   return v.toLocaleString('fr-FR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + '\u00A0' + curSymbol(cur);
 }
 // Prix d'appel (en unités, ex. price_from) → « dès 90 € »
-export const fromPrice = (amount, cur = 'EUR') => 'dès ' + Math.round(Number(amount) || 0) + '\u00A0' + curSymbol(cur);
+export const fromPrice = (amount, cur = 'EUR') => 'dès ' + money((Number(amount) || 0) * 100, cur);
 
 // ── Villes de France ET de Suisse ──
 // France : Base Adresse Nationale ; Suisse : service officiel geo.admin.ch. Gratuits, sans clé.
@@ -186,11 +186,30 @@ export async function bookingModes(supabase, artists) {
   const priced = (artists || []).filter(a => (parseInt(a.price_from) || 0) > 0).map(a => a.id);
   if (!priced.length) return modes;
   try {
-    const { data } = await supabase.from('availabilities').select('artist_id')
-      .in('artist_id', priced).gte('date', localISODate()).eq('is_available', true).eq('is_booked', false).limit(1000);
-    (data || []).forEach(r => modes.set(r.artist_id, 'slots'));
+    (await bookableIds(supabase, priced)).forEach(id => modes.set(id, 'slots'));
   } catch (_) { /* sans réponse : on annonce « Sur devis », toujours vrai en dernier recours */ }
   return modes;
+}
+// Maquilleuses ayant au moins un créneau libre à venir. L'API rend 1000 lignes au plus par appel :
+// on avance de maquilleuse en maquilleuse, sinon deux agendas bien remplis cachaient tous les suivants.
+export async function bookableIds(supabase, only) {
+  const found = new Set();
+  const nowHM = new Date().toTimeString().slice(0, 5), today = localISODate();
+  let after = null;
+  for (let i = 0; i < 50; i++) {
+    let q = supabase.from('availabilities').select('artist_id,date,time_slot')
+      .gte('date', today).eq('is_available', true).eq('is_booked', false)
+      .order('artist_id').order('date', { ascending: false }).limit(1000);
+    if (only) q = q.in('artist_id', only);
+    if (after) q = q.gt('artist_id', after);
+    const { data, error } = await q;
+    if (error) throw error;
+    // Un créneau d'aujourd'hui dont l'heure est passée n'est plus réservable
+    (data || []).forEach(r => { if (r.date > today || String(r.time_slot) > nowHM) found.add(r.artist_id); });
+    if (!data || data.length < 1000) break;
+    after = data[data.length - 1].artist_id;
+  }
+  return found;
 }
 export function modeTag(mode) {
   return mode === 'slots'
